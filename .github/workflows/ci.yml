@@ -40,3 +40,5 @@ jobs:
         run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
       - name: Browser smoke test
         run: node tests/smoke.mjs
+      - name: Browser smoke test (sandboxed iframe-style hosting)
+        run: SANDBOX=1 node tests/smoke.mjs

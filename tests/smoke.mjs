@@ -4,14 +4,16 @@
 import { chromium } from "playwright";
 import { serve } from "./serve.mjs";
 
-const server = await serve(0);
+const SANDBOX = process.env.SANDBOX === "1";
+const server = await serve(0, { sandbox: SANDBOX });
+console.log(SANDBOX ? "Mode: sandboxed document" : "Mode: normal document");
 const BASE = `http://127.0.0.1:${server.address().port}/`;
 const browser = await chromium.launch();
 const problems = [];
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 let step = "load";
 page.on("pageerror", e => problems.push(`[${step}] ${e.message}`));
-page.on("console", m => m.type() === "error" && problems.push(`[${step}] console: ${m.text()}`));
+page.on("console", m => (m.type() === "error" || /SecurityError|unavailable/.test(m.text())) && problems.push(`[${step}] console ${m.type()}: ${m.text().slice(0, 300)}`));
 page.on("response", r => r.status() >= 400 && problems.push(`[${step}] HTTP ${r.status()} ${r.url()}`));
 page.on("requestfailed", r => problems.push(`[${step}] request failed ${r.url()}`));
 
@@ -27,6 +29,7 @@ step = "tfidf"; await page.click("#sample"); await page.uncheck("#use-emb");
 console.log("TF-IDF only:", await runAnalysis());
 step = "semantic"; await page.check("#use-emb");
 console.log("With semantic model:", await runAnalysis(), "|", await page.locator("#emb-status").innerText());
+if (!/ready/i.test(await page.locator("#emb-status").innerText())) problems.push("semantic model did not load");
 step = "role"; await page.click("#mode-role"); console.log("Role profile:", await runAnalysis());
 for (const v of ["market", "lab", "about", "analyze"]) { step = v; await page.goto(BASE + "#" + v); await page.waitForTimeout(1500); }
 const charts = await page.evaluate(() => document.querySelectorAll("#view-market canvas").length);

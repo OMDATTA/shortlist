@@ -62,6 +62,9 @@ function setEmb(stateName, text) {
   state.embState = stateName;
   const el = $("#emb-status"); el.dataset.state = stateName; el.querySelector(".txt").textContent = text;
 }
+function cacheStorageAvailable() {
+  try { return typeof window.caches !== "undefined" && !!window.caches; } catch { return false; }
+}
 async function getExtractor() {
   if (state.extractor) return state.extractor;
   setEmb("loading", "Downloading semantic model…");
@@ -70,7 +73,8 @@ async function getExtractor() {
   env.allowRemoteModels = false;
   env.allowLocalModels = true;
   env.localModelPath = new URL("../../models/", import.meta.url).href;
-  env.useBrowserCache = typeof caches !== "undefined";
+  env.useBrowserCache = cacheStorageAvailable(); // sandboxed iframes throw on any access to window.caches
+  env.useFSCache = false;
   env.backends.onnx.wasm.wasmPaths = new URL("../../vendor/ort/", import.meta.url).href;
   env.backends.onnx.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
   const seen = {};
