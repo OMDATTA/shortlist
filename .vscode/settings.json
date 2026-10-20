@@ -1,0 +1,6 @@
+{
+  "python.analysis.extraPaths": ["src", "scripts"],
+  "python.analysis.typeCheckingMode": "off",
+  "files.exclude": { "**/__pycache__": true, ".ruff_cache": true },
+  "search.exclude": { "web/vendor": true, "web/models": true, "web/assets/data": true }
+}

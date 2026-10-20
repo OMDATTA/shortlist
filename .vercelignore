@@ -1,3 +1,4 @@
+# Only the static site in web/ is deployed; keep the training pipeline out of the upload.
 /data
 /scripts
 /src
@@ -5,6 +6,11 @@
 /reports
 /docs
 /notebooks
+/.github
+/.vscode
+/requirements.txt
+/pyproject.toml
+/run_pipeline.sh
 *.npy
 *.parquet
 __pycache__

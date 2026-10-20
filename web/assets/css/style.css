@@ -274,6 +274,10 @@
   .empty { text-align: left; padding: var(--space-10) var(--space-6); border: 1px dashed var(--color-border); border-radius: var(--radius-lg); color: var(--color-text-muted); background: var(--color-surface-2); }
   .empty h2 { font-family: var(--font-display); font-weight: 500; font-size: var(--text-lg); color: var(--color-text); margin-bottom: var(--space-2); }
   .err { background: var(--color-error-highlight); color: var(--color-error); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); font-size: var(--text-sm); }
+  .hint.bad { color: var(--color-error); }
+  .toast { position: fixed; left: 50%; bottom: var(--space-6); transform: translateX(-50%); z-index: 50; max-width: min(560px, calc(100vw - 2rem)); padding: var(--space-3) var(--space-5); border-radius: var(--radius-md); background: var(--color-surface); border: 1px solid var(--color-divider); box-shadow: var(--shadow-lg); font-size: var(--text-sm); color: var(--color-text); }
+  .toast.error { border-color: var(--color-error); color: var(--color-error); background: var(--color-error-highlight); }
+  .toast[hidden] { display: none; }
 
   /* charts */
   .chart-box { position: relative; height: 320px; }

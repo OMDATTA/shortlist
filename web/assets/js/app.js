@@ -1,4 +1,4 @@
-import { SkillMatcher, extractEntities, qualitySignals, fold, tfidfTokens, DEGREE_NAMES } from "./nlp.js";
+import { SkillMatcher, extractEntities, qualitySignals, tfidfTokens, DEGREE_NAMES } from "./nlp.js";
 import { Tfidf, prepare, pairFeatures, hgbPredict, ridgeContrib, lrProba, chunkWords, dot } from "./match.js";
 import { SAMPLE_RESUME, SAMPLE_JD } from "./sample.js";
 
@@ -7,7 +7,19 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const pct = (x, d = 0) => (x == null || Number.isNaN(x) ? "–" : (100 * x).toFixed(d) + "%");
 const money = x => (x == null ? "–" : "$" + Math.round(x / 1000) + "k");
 const clip01 = x => Math.max(0, Math.min(1, x));
-const DATA = "./assets/data/";
+const DATA = new URL("../data/", import.meta.url).href;
+const ordinal = n => { const s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+const MAX_FILE_MB = 10;
+
+// ---------------------------------------------------------------- friendly error surface
+function notify(msg, kind = "error") {
+  let el = document.getElementById("toast");
+  if (!el) { el = document.createElement("div"); el.id = "toast"; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite"); document.body.appendChild(el); }
+  el.className = "toast " + kind; el.textContent = msg; el.hidden = false;
+  clearTimeout(notify.t); notify.t = setTimeout(() => { el.hidden = true; }, 7000);
+}
+window.addEventListener("error", e => { if (e.message) notify("Something went wrong: " + e.message); });
+window.addEventListener("unhandledrejection", e => { notify("Something went wrong: " + (e.reason?.message || e.reason || "unknown error")); });
 
 const state = { core: null, matcher: null, tfidf: null, category: null, market: null, report: null, mode: "jd", extractor: null, embState: "idle", catIdf: null };
 
@@ -32,8 +44,14 @@ async function route() {
   const v = h || "analyze";
   for (const id of VIEWS) $("#view-" + id).hidden = id !== v;
   document.querySelectorAll(".nav a").forEach(a => { if (a.dataset.view !== v) a.removeAttribute("aria-current"); else a.setAttribute("aria-current", "page"); });
-  if (v === "market") (await import("./market.js")).renderMarket(state, getJSON);
-  if (v === "lab" || v === "about") (await import("./lab.js")).renderLab(state, getJSON, v);
+  try {
+    if (v === "market") (await import("./market.js")).renderMarket(state, getJSON);
+    if (v === "lab" || v === "about") (await import("./lab.js")).renderLab(state, getJSON, v);
+  } catch (e) {
+    console.error(e);
+    const box = $("#view-" + v + " .page-head") || $("#view-" + v);
+    box.insertAdjacentHTML("beforeend", `<p class="err">This page could not load its data (${esc(e.message)}). Refresh to try again.</p>`);
+  }
   if (state.view !== v) window.scrollTo({ top: 0 });
   state.view = v;
 }
@@ -47,8 +65,14 @@ function setEmb(stateName, text) {
 async function getExtractor() {
   if (state.extractor) return state.extractor;
   setEmb("loading", "Downloading semantic model…");
-  const { pipeline, env } = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1");
-  env.allowLocalModels = false;
+  const { pipeline, env } = await import(new URL("../../vendor/transformers/transformers.min.js", import.meta.url).href);
+  // Everything is self-hosted: model weights from /models, ONNX runtime from /vendor/ort.
+  env.allowRemoteModels = false;
+  env.allowLocalModels = true;
+  env.localModelPath = new URL("../../models/", import.meta.url).href;
+  env.useBrowserCache = typeof caches !== "undefined";
+  env.backends.onnx.wasm.wasmPaths = new URL("../../vendor/ort/", import.meta.url).href;
+  env.backends.onnx.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
   const seen = {};
   state.extractor = await pipeline("feature-extraction", "Xenova/all-MiniLM-L6-v2", {
     dtype: "q8",
@@ -77,8 +101,8 @@ async function loadScript(src) {
 async function readFile(file) {
   const name = file.name.toLowerCase();
   if (name.endsWith(".pdf")) {
-    const pdfjs = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
-    pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+    const pdfjs = await import(new URL("../../vendor/pdfjs/pdf.min.mjs", import.meta.url).href);
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL("../../vendor/pdfjs/pdf.worker.min.mjs", import.meta.url).href;
     const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
     let text = "";
     for (let p = 1; p <= doc.numPages; p++) {
@@ -96,7 +120,7 @@ async function readFile(file) {
     return text.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
   }
   if (name.endsWith(".docx")) {
-    if (!window.mammoth) await loadScript("https://cdn.jsdelivr.net/npm/mammoth@1.13.0/mammoth.browser.min.js");
+    if (!window.mammoth) await loadScript(new URL("../../vendor/mammoth/mammoth.browser.min.js", import.meta.url).href);
     const r = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
     return r.value.trim();
   }
@@ -203,13 +227,24 @@ const FEATURE_LABEL = {
 
 async function analyze() {
   const btn = $("#go"); const res = $("#results");
-  const resume = $("#resume").value.trim();
-  const core = await loadCore();
-  const role = state.mode === "role" ? core.roles.find(r => r.name === $("#role").value) : null;
-  const jdText = state.mode === "role" ? role.jd : $("#jd").value.trim();
-  if (resume.split(/\s+/).length < 30) { res.innerHTML = `<p class="err">Paste a resume of at least 30 words, or load the sample.</p>`; return; }
-  if (state.mode === "jd" && jdText.split(/\s+/).length < 15) { res.innerHTML = `<p class="err">Paste a job description (at least 15 words), or switch to a role profile.</p>`; return; }
-  btn.disabled = true; btn.textContent = "Analyzing…";
+  if (btn.disabled) return;
+  const MAX_CHARS = 60000;
+  let resume = $("#resume").value.trim();
+  const jdRaw = $("#jd").value.trim();
+  const words = t => t.split(/\s+/).filter(Boolean).length;
+  if (words(resume) < 30) { res.innerHTML = `<p class="err">Paste a resume of at least 30 words, or load the sample.</p>`; return; }
+  if (state.mode === "jd" && words(jdRaw) < 15) { res.innerHTML = `<p class="err">Paste a job description (at least 15 words), or switch to a role profile.</p>`; return; }
+  if (resume.length > MAX_CHARS) { resume = resume.slice(0, MAX_CHARS); notify(`Only the first ${MAX_CHARS.toLocaleString()} characters of the resume were analysed.`, "info"); }
+  btn.disabled = true; btn.textContent = "Analyzing…"; res.setAttribute("aria-busy", "true");
+  let core, role, jdText;
+  try {
+    core = await loadCore();
+    role = state.mode === "role" ? core.roles.find(r => r.name === $("#role").value) || core.roles[0] : null;
+    jdText = state.mode === "role" ? role.jd : jdRaw.slice(0, MAX_CHARS);
+  } catch (e) {
+    res.innerHTML = `<p class="err">The model files could not load (${esc(e.message)}). Check your connection and refresh.</p>`;
+    btn.disabled = false; btn.textContent = "Analyze match"; res.removeAttribute("aria-busy"); return;
+  }
   try {
     if (!state.category) state.category = await getJSON("category.json");
     let embR = null, embJ = null;
@@ -222,6 +257,11 @@ async function analyze() {
     const useEmb = !!embR;
     const rc = prepare(resume, state.matcher, state.tfidf, "resume");
     const jc = prepare(jdText, state.matcher, state.tfidf, "jd");
+    if (!Object.keys(jc.skills).length) {
+      res.innerHTML = `<p class="err">No recognisable skills were found in the job description, so a match score would not be meaningful. Paste the full posting, including its requirements, or pick a role profile.</p>`;
+      return;
+    }
+    state.lowSignal = Object.keys(rc.skills).length < 3;
     const embCos = useEmb ? dot(embR, embJ) : null;
     const { f, matched, missing } = pairFeatures(rc, jc, core.skills, embCos);
     const raw = hgbPredict(useEmb ? core.match.hgb : core.match.hgb_no_emb, f);
@@ -239,7 +279,7 @@ async function analyze() {
   } catch (e) {
     console.error(e);
     res.innerHTML = `<p class="err">Something went wrong: ${esc(e.message)}</p>`;
-  } finally { btn.disabled = false; btn.textContent = "Analyze match"; }
+  } finally { btn.disabled = false; btn.textContent = "Analyze match"; res.removeAttribute("aria-busy"); res.dataset.run = String(Number(res.dataset.run || 0) + 1); }
 }
 
 // ---------------------------------------------------------------- rendering
@@ -254,12 +294,12 @@ function meter(label, sub, v, txt) {
 }
 
 function render(o) {
-  const { score, probs, f, contrib, matched, missing, recs, path, roles, cats, ents, q, rc, jc, useEmb, role, refRole, core } = o;
+  const { score, probs, f, contrib, matched, missing, recs, path, roles, cats, ents, q, rc, jc, useEmb, refRole, core } = o;
   const yq = core.y_quantiles;
   const [bname, bdesc] = band(score, yq);
   const perc = Math.round(percentile(score, yq));
   const colors = ["#c27a8c", "#c8963a", "#6a46d4"];
-  const probHTML = probs ? `<div class="probs"><span class="label">Fit class (3-class model trained on 8,000 labelled pairs)</span>
+  const probHTML = probs ? `<div class="probs"><span class="label">Fit class (3-class model trained on 6,241 labelled pairs)</span>
       <div class="probbar" role="img" aria-label="No fit ${pct(probs[0])}, potential fit ${pct(probs[1])}, good fit ${pct(probs[2])}">${probs.map((p, i) => `<span style="width:${p * 100}%;background:${colors[i]}"></span>`).join("")}</div>
       <div class="problegend">${["No fit", "Potential fit", "Good fit"].map((l, i) => `<span><i style="background:${colors[i]}"></i>${l} ${pct(probs[i])}</span>`).join("")}</div></div>` : "";
 
@@ -306,7 +346,7 @@ function render(o) {
   const legend = groups.map(([k, l, labs, c]) => `<button aria-pressed="true" data-g="${k}"><i style="background:${c}"></i>${l} ${cnt(labs)}</button>`).join("");
 
   // checklist
-  const B = core.benchmarks.resume_parser, BL = core.benchmarks.livecareer;
+  const B = core.benchmarks.resume_parser;
   const checks = [];
   const add = (ok, title, detail) => checks.push(`<li class="${ok ? "pass" : "warn"}"><span class="ic" aria-hidden="true">${ok ? "✓" : "!"}</span><div><div class="t">${title}</div><div class="d">${detail}</div></div></li>`);
   add(q.words >= B.words.p25 && q.words <= Math.max(B.words.p75, 900), `Length: ${q.words} words`, `Typical resumes run ${Math.round(B.words.p25)}–${Math.round(B.words.p75)} words (middle half of ${core.benchmarks.n.resume_parser.toLocaleString()} parsed resumes).`);
@@ -326,7 +366,7 @@ function render(o) {
     <div class="stack">
       <section class="card score-card" aria-labelledby="r-score">
         <div class="score-top">${dial(score)}
-          <div class="score-text"><span class="band">${bname}</span><h2 id="r-score">Compatibility ${Math.round(score * 100)}</h2><p>${bdesc}. About the ${perc}th percentile of ${(9544).toLocaleString()} scored pairs.</p>${f.hard_cov < 0.5 && missing.length ? `<p class="caveat">Only ${pct(f.hard_cov)} of the posting's core skills appear in the resume, so the gaps below are worth closing.</p>` : ""}</div>
+          <div class="score-text"><span class="band">${bname}</span><h2 id="r-score">Compatibility ${Math.round(score * 100)}</h2><p>${bdesc}. About the ${ordinal(perc)} percentile of ${(9544).toLocaleString()} scored pairs.</p>${state.lowSignal ? `<p class="caveat">Fewer than three skills were recognised in the resume, so treat this score with caution. Check that the resume text pasted correctly.</p>` : ""}${f.hard_cov < 0.5 && missing.length ? `<p class="caveat">Only ${pct(f.hard_cov)} of the posting's core skills appear in the resume, so the gaps below are worth closing.</p>` : ""}</div>
         </div>
         ${probHTML}
         <p class="note">${useEmb ? "Gradient-boosted model on 11 features, including semantic similarity." : "Gradient-boosted model on 10 features (semantic model off)."} ${state.mode === "role" ? "Compared with a role profile built from real postings." : ""}</p>
@@ -370,9 +410,17 @@ async function init() {
   $("#use-emb").addEventListener("change", e => setEmb(e.target.checked ? (state.extractor ? "ready" : "idle") : "off", e.target.checked ? (state.extractor ? "Semantic model ready" : "Loads on first analysis") : "Off, using TF-IDF only"));
   $("#file").addEventListener("change", async e => {
     const file = e.target.files[0]; if (!file) return;
-    const hint = $("#resume-hint"); hint.textContent = `Reading ${file.name}…`;
-    try { $("#resume").value = await readFile(file); hint.textContent = `Loaded ${file.name} locally. Check the text and fix any garbled lines.`; }
-    catch (err) { hint.textContent = `Could not read ${file.name}: ${err.message}. Paste the text instead.`; }
+    const hint = $("#resume-hint"); hint.classList.remove("bad");
+    const ext = (file.name.split(".").pop() || "").toLowerCase();
+    e.target.value = ""; // allow re-selecting the same file
+    if (!["pdf", "docx", "txt", "md"].includes(ext)) { hint.classList.add("bad"); hint.textContent = `${file.name} is not supported. Use PDF, DOCX or TXT (older .doc files: save as DOCX first).`; return; }
+    if (file.size > MAX_FILE_MB * 1024 * 1024) { hint.classList.add("bad"); hint.textContent = `${file.name} is larger than ${MAX_FILE_MB} MB. Use a smaller file or paste the text.`; return; }
+    hint.textContent = `Reading ${file.name}…`;
+    try {
+      const text = await readFile(file);
+      if (text.split(/\s+/).filter(Boolean).length < 30) throw new Error("almost no text was found (scanned PDFs are images and cannot be read)");
+      $("#resume").value = text; hint.textContent = `Loaded ${file.name} locally. Check the text and fix any garbled lines.`;
+    } catch (err) { hint.classList.add("bad"); hint.textContent = `Could not read ${file.name}: ${String(err.message || err).replace(/\.+$/, "")}. Paste the text instead.`; }
   });
   const core = await loadCore();
   const sel = $("#role");

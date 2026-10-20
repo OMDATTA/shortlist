@@ -1,5 +1,5 @@
 """Check every learning-path URL responds (HTTP < 400, following redirects)."""
-import json, sys, concurrent.futures as cf
+import sys, concurrent.futures as cf
 from pathlib import Path
 import requests
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src")); sys.path.insert(0, str(Path(__file__).parent))

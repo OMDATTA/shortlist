@@ -26,7 +26,7 @@ print("tfidf vocab", len(tfidf.vocab), f"{time.time()-t0:.0f}s", flush=True)
 
 def build(res_texts, jd_texts, res_keys, jd_keys, res_emb=None, jd_emb=None):
     rc, jc, rows, details = {}, {}, [], []
-    for rt, jt, rk, jk in zip(res_texts, jd_texts, res_keys, jd_keys):
+    for rt, jt, rk, jk in zip(res_texts, jd_texts, res_keys, jd_keys, strict=False):
         if rk not in rc: rc[rk] = prepare(rt, M, tfidf, "resume")
         if jk not in jc: jc[jk] = prepare(jt, M, tfidf, "jd")
         ec = float(res_emb[rk] @ jd_emb[jk]) if res_emb is not None else None
@@ -51,7 +51,7 @@ def cv_reg(name, make, cols):
     return pred
 def metrics(pred):
     nd = []
-    for jid, grp in pairs.groupby("jid"):
+    for _jid, grp in pairs.groupby("jid"):
         idx = grp.index.values
         nd.append(ndcg_score([y[idx]], [pred[idx]], k=10))
     hi = y >= np.quantile(y, 0.75)
@@ -89,7 +89,7 @@ def export_ridge(cols):
     return {"features": cols, "mean": sc.mean_.round(6).tolist(), "scale": sc.scale_.round(6).tolist(), "coef": m.coef_.round(6).tolist(), "intercept": round(float(m.intercept_), 6),
             "y_min": float(y.min()), "y_max": float(y.max()), "y_q": np.quantile(y, [0.1, 0.25, 0.5, 0.75, 0.9]).round(4).tolist()}
 reg_export = {"with_emb": export_ridge(FEATURES), "no_emb": export_ridge(FEATURES_NO_EMB), "hgb_with_emb": export_hgb(FEATURES), "hgb_no_emb": export_hgb(FEATURES_NO_EMB)}
-fi = dict(zip(FEATURES, reg_export["with_emb"]["coef"]))
+fi = dict(zip(FEATURES, reg_export["with_emb"]["coef"], strict=False))
 print("ridge std coefs", {k: round(v, 4) for k, v in sorted(fi.items(), key=lambda x: -abs(x[1]))})
 
 # ================= B) 3-class fit classification (cnamuangtoun)

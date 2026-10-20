@@ -1,5 +1,5 @@
 """Export Python reference outputs so tests/parity.mjs can check the browser JS reproduces them."""
-import json, re, sys
+import re, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from _common import PROC, ROOT, load_json, load_resume_job_pairs, load_livecareer, matcher, save_json
@@ -22,7 +22,7 @@ for name, t in docs:
     out["docs"].append({"name": name, "text": t, "skills": m.skill_counts(t), "entities": [[e["label"], e["start"], e["end"]] for e in extract_entities(t, m, tax["titles"])],
                         "years": years_experience(t, NOW), "req_years": required_years(t), "degree": degree_level(t), "quality": quality_signals(t)})
 out["pairs"] = []
-pl = [(grab("SAMPLE_RESUME"), grab("SAMPLE_JD"))] + list(zip(pairs.resume_text, pairs.jd_text))
+pl = [(grab("SAMPLE_RESUME"), grab("SAMPLE_JD"))] + list(zip(pairs.resume_text, pairs.jd_text, strict=False))
 for r, j in pl:
     rc = prepare(r, m, tfidf, "resume"); rc["years"] = years_experience(r, NOW)
     f, _ = pair_features(r, j, m, tfidf, emb_cos=0.5, res_cache=rc)

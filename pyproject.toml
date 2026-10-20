@@ -1,0 +1,21 @@
+[project]
+name = "ai-resume-analyzer-job-matcher"
+version = "1.1.0"
+description = "Training and analysis pipeline for Shortlist, an in-browser resume analyzer and job matcher."
+requires-python = ">=3.10"
+license = { text = "MIT" }
+
+[tool.ruff]
+line-length = 180
+target-version = "py310"
+src = ["src", "scripts"]
+extend-exclude = ["web", "data"]
+
+[tool.ruff.lint]
+select = ["F", "E9", "B", "PLE"]
+
+[tool.pyright]
+include = ["scripts", "src", "tests"]
+extraPaths = ["src", "scripts"]
+reportMissingImports = "warning"
+typeCheckingMode = "off"

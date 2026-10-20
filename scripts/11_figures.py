@@ -57,7 +57,7 @@ ax.set_xlabel("Median salary, $k (2026 ATS snapshot)"); ax.set_title("Median sal
 
 # 6 trend
 t = mk["trend"]; fig, ax = plt.subplots(figsize=(9, 4))
-for k, c in zip(["Python", "SQL", "AWS", "Azure", "Tableau", "Power BI", "Spark", "Snowflake"], [P, L, G, S, R, B, "#a0607a", "#4f7a8a"]):
+for k, c in zip(["Python", "SQL", "AWS", "Azure", "Tableau", "Power BI", "Spark", "Snowflake"], [P, L, G, S, R, B, "#a0607a", "#4f7a8a"], strict=False):
     if k in t["series"]: ax.plot(t["months"], [x * 100 for x in t["series"][k]], label=k, color=c, lw=2)
 ax.set_ylabel("% of data-job postings"); ax.legend(ncol=4, frameon=False, fontsize=8); ax.set_title("Skill demand in data jobs, 2023")
 ax.set_xticks(range(0, len(t["months"]), 2)); save(fig, "skill_trend_2023.png")

@@ -386,5 +386,5 @@ AMBIGUOUS_DROP = {
     "insurance", "shipping", "distribution", "hiring", "staffing", "integrity", "innovation", "judgment",
     "repair", "repairs", "fitness", "nutrition", "purchasing", "sourcing", "buying", "construction",
     "research", "teacher", "presenting", "analytical", "organized", "audit", "tax", "billing", "marketing",
-    "merchandise", "contracts", "fashion", "inventory", "dashboard", "typing", "filing", "distribution",
+    "merchandise", "contracts", "fashion", "inventory", "dashboard", "typing", "filing",
 }

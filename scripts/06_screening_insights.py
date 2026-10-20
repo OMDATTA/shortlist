@@ -3,7 +3,7 @@ import sys, time
 from pathlib import Path
 import numpy as np, pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src")); sys.path.insert(0, str(Path(__file__).parent))
-from _common import RAW, PROC, REPORTS, load_fit, load_livecareer, load_parsed, load_resume_job_pairs, matcher, save_json
+from _common import RAW, REPORTS, load_fit, load_livecareer, load_parsed, load_resume_job_pairs, matcher, save_json
 from rm.text import quality_signals, years_experience
 from scipy.stats import spearmanr
 from sklearn.ensemble import HistGradientBoostingClassifier
@@ -30,7 +30,7 @@ def tabular(d, target, name, drop=()):
     p_l = cross_val_predict(make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)), X, y, cv=cv, method="predict_proba")[:, 1]
     Xa, Xb, ya, yb = train_test_split(X, y, test_size=0.25, random_state=0, stratify=y)
     pi = permutation_importance(hgb.fit(Xa, ya), Xb, yb, scoring="roc_auc", n_repeats=5, random_state=0)
-    imp = sorted(({"feature": c, "auc_drop": round(float(m), 4)} for c, m in zip(X.columns, pi.importances_mean)), key=lambda r: -r["auc_drop"])
+    imp = sorted(({"feature": c, "auc_drop": round(float(m), 4)} for c, m in zip(X.columns, pi.importances_mean, strict=False)), key=lambda r: -r["auc_drop"])
     eff = {}
     for c in X.columns:
         q = pd.qcut(X[c].rank(method="first"), 5, labels=False) if X[c].nunique() > 6 else X[c]

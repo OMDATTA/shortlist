@@ -12,7 +12,7 @@ import math
 import numpy as np
 import pandas as pd
 
-from _common import PROC, REPORTS, load_data_jobs, load_json, load_linkedin, load_parsed, load_tech_2026, matcher, save_json
+from _common import PROC, load_data_jobs, load_linkedin, load_parsed, load_tech_2026, matcher, save_json
 from rm.roles import ROLE_NAMES, role_family, seniority
 
 M, TAX = matcher()
@@ -39,7 +39,7 @@ mult = {"YEARLY": 1, "HOURLY": 2080, "MONTHLY": 12, "WEEKLY": 52}
 mid = li.med_salary.fillna((li.min_salary + li.max_salary) / 2)
 li["salary"] = mid * li.pay_period.map(mult)
 docs_skills = []
-for d, s in zip(li.description.fillna(""), li.skills_desc.fillna("")):
+for d, s in zip(li.description.fillna(""), li.skills_desc.fillna(""), strict=False):
     docs_skills.append(set(M.skill_counts((d + "\n" + s)[:12000])))
 li["skills"] = docs_skills
 out["sources"]["linkedin_2023"] = {"n": int(len(li)), "n_role_mapped": int(li.role.notna().sum()), "with_salary": int(li.salary.between(15000, 600000).sum()),
@@ -104,7 +104,7 @@ TREND = ["Python", "SQL", "AWS", "Azure", "Snowflake", "Spark", "Tableau", "Powe
 months = sorted(dj.month.dropna().unique())
 trend = {"months": months, "series": {}, "postings": [int((dj.month == m).sum()) for m in months]}
 for s in TREND:
-    trend["series"][s] = [round(float(dj.loc[dj.month == m, "sk"].map(lambda x: s in x).mean()), 4) for m in months]
+    trend["series"][s] = [round(float(dj.loc[dj.month == m, "sk"].map(lambda x, s=s: s in x).mean()), 4) for m in months]
 role_month = {}
 for role in ["Data Analyst", "Data Engineer", "Data Scientist", "Machine Learning Engineer", "Business Analyst", "Software Engineer"]:
     g = dj[dj.job_title_short == role]
@@ -124,7 +124,7 @@ for role, g in us.groupby("job_title_short"):
     for s, n in cnt.items():
         if n < 60:
             continue
-        has = g.sk.map(lambda x: s in x)
+        has = g.sk.map(lambda x, s=s: s in x)
         rows.append({"skill": s, "n": int(n), "median_with": round(float(g.salary_year_avg[has].median()), -2),
                      "median_without": round(float(g.salary_year_avg[~has].median()), -2), "premium": round(float(g.salary_year_avg[has].median() - base), -2)})
     rows.sort(key=lambda r: -r["premium"])
@@ -176,7 +176,7 @@ for r23, r26 in cmp_roles.items():
     g = z[(z.role == r26) & (z.sk.map(len) > 0)]
     rows = []
     for s in ["Python", "SQL", "AWS", "Azure", "GCP", "Spark", "Snowflake", "Databricks", "Tableau", "Power BI", "Excel", "Kubernetes", "Docker", "LLMs", "Machine Learning", "Java", "TypeScript", "React"]:
-        b = float(g.sk.map(lambda x: s in x).mean()) if len(g) else 0
+        b = float(g.sk.map(lambda x, s=s: s in x).mean()) if len(g) else 0
         rows.append({"skill": s, "share_2023": a.get(s, 0.0), "share_2026": round(b, 4)})
     cmp[r23] = rows
 out["compare_2023_2026"] = cmp

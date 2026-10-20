@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Ruff (Python)
+        run: pip install ruff && ruff check scripts src
+      - name: ESLint (JavaScript)
+        run: npx --yes eslint@9 .
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: All referenced site files are committed
+        run: node tests/check_site.mjs
+      - name: Python/JavaScript feature parity
+        run: node tests/parity.mjs
+      - name: Install Playwright
+        run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
+      - name: Browser smoke test
+        run: node tests/smoke.mjs

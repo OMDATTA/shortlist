@@ -1,5 +1,5 @@
 """Package models + data for the static site: web/assets/data/{core,category,market,report}.json"""
-import json, sys
+import sys
 from pathlib import Path
 import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src")); sys.path.insert(0, str(Path(__file__).parent))
@@ -78,7 +78,7 @@ print("roles", len(roles), [(r["name"], len(r["skills"])) for r in roles][:6])
 
 # ---------------------------------------------------------------- skill-level signals
 premium = {}
-for role, p in mk["salary_premium"].items():
+for _role, p in mk["salary_premium"].items():
     for r in p["skills"]:
         premium.setdefault(r["skill"], []).append(r["premium"] / max(p["base_median"], 1))
 premium = {s: round(float(np.median(v)), 4) for s, v in premium.items()}

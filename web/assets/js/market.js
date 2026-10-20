@@ -19,12 +19,23 @@ function base(extra = {}) {
 }
 const opts = (sel, names, val) => { $(sel).innerHTML = names.map(n => `<option>${n}</option>`).join(""); if (val && names.includes(val)) $(sel).value = val; };
 
+function ensureChart() {
+  if (window.Chart) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = new URL("../../vendor/chartjs/chart.umd.min.js", import.meta.url).href;
+    s.onload = res; s.onerror = () => rej(new Error("the chart library failed to load"));
+    document.head.appendChild(s);
+  });
+}
+
 export async function renderMarket(state, getJSON) {
   if (done) return;
   done = true;
   try {
+    await ensureChart();
     if (!state.market) state.market = await getJSON("market.json");
-  } catch (e) { done = false; $("#mk-kpis").innerHTML = `<p class="err">${e.message}</p>`; return; }
+  } catch (e) { done = false; $("#mk-kpis").innerHTML = `<p class="err">Market data could not load: ${String(e.message).replace(/[<>&]/g, "")}. Refresh to try again.</p>`; return; }
   const m = state.market, S = m.sources;
   const total = S.linkedin_2023.n + S.data_jobs_2023.n + S.tech_2026.n;
   $("#mk-n").textContent = total.toLocaleString();
@@ -36,8 +47,6 @@ export async function renderMarket(state, getJSON) {
   ].map(([v, l, d]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div><div class="d">${d}</div></div>`).join("");
 
   // --- top skills
-  const techRoles = Object.keys(m.skills_tech).filter(r => m.skills_tech[r].length);
-  const liRoles = Object.keys(m.skills_li).filter(r => m.skills_li[r].length);
   const drawSkills = () => {
     const src = $("#mk-source").value, pool = src === "tech" ? m.skills_tech : m.skills_li;
     const names = Object.keys(pool).filter(r => pool[r].length).sort();
@@ -49,8 +58,6 @@ export async function renderMarket(state, getJSON) {
     draw("ch-skills", { type: "bar", data: { labels: rows.map(r => r[0]), datasets: [{ data: rows.map(r => r[1]), backgroundColor: C[0], borderRadius: 4, maxBarThickness: 22 }] },
       options: base({ indexAxis: "y", scales: { x: { min: 0, max: 1, ticks: { callback: pc } }, y: { grid: { display: false } } }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => pc(c.raw) + " of postings" } } } }) });
   };
-  $("#mk-source").addEventListener("change", drawSkills);
-  $("#mk-role").addEventListener("change", () => { drawSkills(); drawLevel(); });
   drawSkills();
 
   // --- salary by level
@@ -67,6 +74,8 @@ export async function renderMarket(state, getJSON) {
     ] }, options: base({ scales: { y: { ticks: { callback: k$ } }, x: { grid: { display: false } } }, plugins: { legend: { display: true, position: "bottom" }, tooltip: { callbacks: { label: c => Array.isArray(c.raw) ? `${k$(c.raw[0])}–${k$(c.raw[1])}` : "Median " + k$(c.raw) } } } }) });
   };
   drawLevel();
+  $("#mk-source").addEventListener("change", drawSkills);
+  $("#mk-role").addEventListener("change", () => { drawSkills(); drawLevel(); });
 
   // --- median salary by role
   const sal = m.roles.filter(r => r.salary_2026?.median && r.salary_2026.n >= 30).sort((a, b) => b.salary_2026.median - a.salary_2026.median);

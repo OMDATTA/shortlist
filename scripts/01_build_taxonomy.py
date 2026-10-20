@@ -115,7 +115,7 @@ hot = onet[onet["Hot Technology"] == "Y"].groupby("Example")["Commodity Title"].
 cand = {}
 for name, comm in hot.items():
     nm = re.sub(r"\s*\(.*?\)", "", name).strip()
-    for pre in ("Microsoft ", "Oracle ", "IBM ", "Google ", "Amazon ", "Adobe ", "Apache ", "SAP "):
+    for _pre in ("Microsoft ", "Oracle ", "IBM ", "Google ", "Amazon ", "Adobe ", "Apache ", "SAP "):
         pass
     if not covered(nm) and 2 < len(nm) <= 40:
         cand[nm] = comm
@@ -192,7 +192,7 @@ for k in list(added):
         del added[k]
         n_merge += 1
 print("merged into seed aliases", n_merge)
-for k, v in added.items():
+for v in added.values():
     v["name"] = RENAME.get(v["name"], v["name"])
     if v["name"] in skills:
         continue
@@ -231,7 +231,7 @@ for r in parsed_train:
     pi = tj.get("personal_information") or {}
     if pi.get("professional_title"):
         add_title(pi["professional_title"])
-for t, n in load_data_jobs(["job_title_short"]).job_title_short.value_counts().items():
+for t in load_data_jobs(["job_title_short"]).job_title_short.value_counts().index:
     add_title(t, 50)
 for t, n in load_linkedin(["title"]).title.value_counts().items():
     add_title(t, n)

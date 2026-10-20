@@ -118,7 +118,7 @@ class SkillMatcher:
                 i += 1
         # context rule for ambiguous case-sensitive single words
         out = []
-        for k, m in enumerate(raw):
+        for _k, m in enumerate(raw):
             if m["cs"] and m["j"] - m["i"] == 1 and toks[m["i"]][0] in CONTEXT_REQUIRED:
                 ok = False
                 for o in raw:

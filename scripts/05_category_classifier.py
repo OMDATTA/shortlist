@@ -1,8 +1,8 @@
 """Resume category classification: Resume Atlas (43 classes), cross-dataset test on LiveCareer."""
-import json, sys, time, zlib
+import sys, time, zlib
 from collections import defaultdict
 from pathlib import Path
-import numpy as np, pandas as pd
+import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src")); sys.path.insert(0, str(Path(__file__).parent))
 from _common import PROC, REPORTS, load_atlas, load_livecareer, save_json
 from rm.text import STOPWORDS, tfidf_tokens
