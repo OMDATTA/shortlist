@@ -123,15 +123,20 @@ data/raw ──► scripts/00–08 (Python: pandas, scikit-learn, sentence-trans
 - **Parity:** `src/rm/*.py` and `web/assets/js/{nlp,match}.js` implement the same feature logic. `tests/parity.mjs` checks the JS output against Python fixtures (758/758 checks pass).
 - **Browser models:**
   - HGB trees run as JSON in plain JavaScript.
-  - MiniLM runs through [Transformers.js](https://huggingface.co/docs/transformers.js) and is loaded from a CDN only when you turn on semantic mode.
+  - MiniLM runs through [Transformers.js](https://huggingface.co/docs/transformers.js). The model weights (`web/models/`, 23 MB) and the ONNX runtime (`web/vendor/ort/`) are served from the same site, and they are fetched only when you turn on semantic mode.
+  - **No third-party requests:** Chart.js, pdf.js, mammoth, Transformers.js and the fonts are all self-hosted in `web/vendor/`. The site works on any static host, and offline once loaded.
 
 ### Repository layout
 
 ```
 web/            static site (Vercel output directory)
+  assets/       app code, styles, exported models and market data (JSON)
+  vendor/       self-hosted libraries and fonts
+  models/       MiniLM ONNX weights for in-browser embeddings
 scripts/        00_download … 11_figures — the full pipeline
 src/rm/         shared Python: text normalisation, taxonomy seed, match features, roles, learning paths
-tests/          JS↔Python parity test + fixtures
+tests/          parity test, site-file check, browser smoke test, tiny static server
+.github/        CI: ruff, ESLint, parity, file check, Playwright smoke test
 reports/        metrics JSON + figures
 vercel.json     static config, cache + security headers
 ```
@@ -160,9 +165,22 @@ vercel --prod
 ### Run locally
 
 ```bash
-cd web && python3 -m http.server 8000
+node tests/serve.mjs 8000        # or: cd web && python3 -m http.server 8000
 # open http://localhost:8000
 ```
+
+### Run the checks
+
+```bash
+node tests/check_site.mjs        # every file the site references exists
+node tests/parity.mjs            # JavaScript features match Python (758 checks)
+npm i --no-save playwright && npx playwright install chromium
+node tests/smoke.mjs             # loads every view, runs the analysis, fails on any console error
+pip install ruff && ruff check scripts src
+npx eslint@9 .
+```
+
+The same checks run on GitHub Actions for every push.
 
 ### Rebuild data and models
 
@@ -193,6 +211,8 @@ bash run_pipeline.sh   # 00_download → 11_figures, then the Node parity test
 | [LinkedIn job postings](https://huggingface.co/datasets/xanderios/linkedin-job-postings) | 33,246 postings from 2023 | MIT |
 | [O*NET 30.0](https://www.onetcenter.org/dl_files/database/db_30_0_text/) | Skill and technology taxonomy | CC BY 4.0 |
 | [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) | Sentence embeddings | Apache-2.0 |
+
+**Bundled libraries** (in `web/vendor/`, each with its licence file): [Chart.js 4.4.4](https://www.chartjs.org/) (MIT), [pdf.js 4.10.38](https://mozilla.github.io/pdf.js/) (Apache-2.0), [mammoth 1.13.0](https://github.com/mwilliamson/mammoth.js) (BSD-2), [Transformers.js 3.8.1](https://huggingface.co/docs/transformers.js) and ONNX Runtime Web (Apache-2.0 / MIT), and the Gambetta and General Sans fonts from [Fontshare](https://www.fontshare.com/) (ITF Free Font License).
 
 Raw data is not committed to the repo. Run `scripts/00_download.py` to fetch the public sources; the Kaggle files must be added by hand. Because the 2026 tech postings dataset is CC BY-NC, this project is non-commercial.
 

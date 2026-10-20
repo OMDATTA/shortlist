@@ -18,7 +18,7 @@ function notify(msg, kind = "error") {
   el.className = "toast " + kind; el.textContent = msg; el.hidden = false;
   clearTimeout(notify.t); notify.t = setTimeout(() => { el.hidden = true; }, 7000);
 }
-window.addEventListener("error", e => { if (e.message) notify("Something went wrong: " + e.message); });
+window.addEventListener("error", e => { if (e.message) notify("Something went wrong: " + e.message.replace(/^Uncaught (\w*Error: )?/, "")); });
 window.addEventListener("unhandledrejection", e => { notify("Something went wrong: " + (e.reason?.message || e.reason || "unknown error")); });
 
 const state = { core: null, matcher: null, tfidf: null, category: null, market: null, report: null, mode: "jd", extractor: null, embState: "idle", catIdf: null };

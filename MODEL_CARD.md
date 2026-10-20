@@ -54,7 +54,7 @@ Skill recall on mappable gold skills is 0.969 (1,342 documents).
 
 ## Fairness and privacy
 - **No demographic inputs:** age, gender, names and photos are never model inputs. Age was explicitly dropped from the screening analysis.
-- **No data leaves the browser:** resume text stays on the device. No analytics or tracking scripts are included. Network requests are made only for static assets: fonts, Chart.js, PDF/DOCX parsers when you upload a file, and model weights from a CDN if you turn on semantic mode. None of these requests include your resume text.
+- **No data leaves the browser:** resume text stays on the device. No analytics or tracking scripts are included. All libraries, fonts and model weights are served from the site itself, so no third-party requests are made.
 - **Biased labels:** labels in the training sets come from human or synthetic scoring and may encode historical bias. The score reflects those labels, not ground-truth suitability.
 
 ## Known limitations
