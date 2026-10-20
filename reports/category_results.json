@@ -1,0 +1,272 @@
+{
+ "in_domain": {
+  "TF-IDF + ComplementNB": {
+   "accuracy": 0.6831,
+   "macro_f1": 0.6652,
+   "top3_accuracy": 0.8531
+  },
+  "TF-IDF + LinearSVC": {
+   "accuracy": 0.8097,
+   "macro_f1": 0.8034
+  },
+  "TF-IDF + LogisticRegression": {
+   "accuracy": 0.8014,
+   "macro_f1": 0.8007,
+   "top3_accuracy": 0.9276
+  },
+  "MiniLM embeddings + LogisticRegression": {
+   "accuracy": 0.7311,
+   "macro_f1": 0.7255,
+   "top3_accuracy": 0.8779
+  },
+  "Ensemble (TF-IDF LR + embedding LR)": {
+   "accuracy": 0.7857,
+   "macro_f1": 0.7819,
+   "top3_accuracy": 0.9168
+  },
+  "TF-IDF + LogisticRegression (pruned to top 20% weights)": {
+   "accuracy": 0.801,
+   "macro_f1": 0.7995
+  }
+ },
+ "per_class_tfidf_lr": {
+  "Accountant": {
+   "f1": 0.861,
+   "n": 67
+  },
+  "Advocate": {
+   "f1": 0.776,
+   "n": 56
+  },
+  "Agriculture": {
+   "f1": 0.779,
+   "n": 45
+  },
+  "Apparel": {
+   "f1": 0.837,
+   "n": 63
+  },
+  "Architecture": {
+   "f1": 0.762,
+   "n": 61
+  },
+  "Arts": {
+   "f1": 0.75,
+   "n": 50
+  },
+  "Automobile": {
+   "f1": 0.78,
+   "n": 60
+  },
+  "Aviation": {
+   "f1": 0.871,
+   "n": 66
+  },
+  "BPO": {
+   "f1": 0.636,
+   "n": 39
+  },
+  "Banking": {
+   "f1": 0.891,
+   "n": 58
+  },
+  "Blockchain": {
+   "f1": 0.889,
+   "n": 9
+  },
+  "Building and Construction": {
+   "f1": 0.774,
+   "n": 67
+  },
+  "Business Analyst": {
+   "f1": 0.778,
+   "n": 62
+  },
+  "Civil Engineer": {
+   "f1": 0.876,
+   "n": 62
+  },
+  "Consultant": {
+   "f1": 0.707,
+   "n": 69
+  },
+  "Data Science": {
+   "f1": 0.793,
+   "n": 55
+  },
+  "Database": {
+   "f1": 0.779,
+   "n": 47
+  },
+  "Designing": {
+   "f1": 0.634,
+   "n": 49
+  },
+  "DevOps": {
+   "f1": 0.98,
+   "n": 50
+  },
+  "Digital Media": {
+   "f1": 0.825,
+   "n": 68
+  },
+  "DotNet Developer": {
+   "f1": 0.889,
+   "n": 58
+  },
+  "ETL Developer": {
+   "f1": 0.857,
+   "n": 51
+  },
+  "Education": {
+   "f1": 0.759,
+   "n": 78
+  },
+  "Electrical Engineering": {
+   "f1": 0.892,
+   "n": 72
+  },
+  "Finance": {
+   "f1": 0.748,
+   "n": 66
+  },
+  "Food and Beverages": {
+   "f1": 0.885,
+   "n": 29
+  },
+  "Health and Fitness": {
+   "f1": 0.897,
+   "n": 59
+  },
+  "Human Resources": {
+   "f1": 0.912,
+   "n": 61
+  },
+  "Information Technology": {
+   "f1": 0.745,
+   "n": 52
+  },
+  "Java Developer": {
+   "f1": 0.887,
+   "n": 61
+  },
+  "Management": {
+   "f1": 0.349,
+   "n": 64
+  },
+  "Mechanical Engineer": {
+   "f1": 0.935,
+   "n": 67
+  },
+  "Network Security Engineer": {
+   "f1": 0.934,
+   "n": 61
+  },
+  "Operations Manager": {
+   "f1": 0.652,
+   "n": 65
+  },
+  "PMO": {
+   "f1": 0.854,
+   "n": 49
+  },
+  "Public Relations": {
+   "f1": 0.862,
+   "n": 62
+  },
+  "Python Developer": {
+   "f1": 0.867,
+   "n": 42
+  },
+  "React Developer": {
+   "f1": 0.649,
+   "n": 22
+  },
+  "SAP Developer": {
+   "f1": 0.92,
+   "n": 57
+  },
+  "SQL Developer": {
+   "f1": 0.766,
+   "n": 50
+  },
+  "Sales": {
+   "f1": 0.716,
+   "n": 68
+  },
+  "Testing": {
+   "f1": 0.754,
+   "n": 64
+  },
+  "Web Designing": {
+   "f1": 0.724,
+   "n": 56
+  }
+ },
+ "cross_dataset_livecareer": {
+  "n_train": 5652,
+  "n_test": 1642,
+  "n_labels": 20,
+  "removed_livecareer_near_duplicates": 375,
+  "tfidf_lr": {
+   "accuracy": 0.673,
+   "macro_f1": 0.6134
+  },
+  "embedding_lr": {
+   "accuracy": 0.6163,
+   "macro_f1": 0.5724
+  },
+  "ensemble": {
+   "accuracy": 0.6577,
+   "macro_f1": 0.6047
+  }
+ },
+ "n_atlas_raw": 13389,
+ "n_atlas_dedup": 12085,
+ "n_classes": 43,
+ "class_counts": {
+  "Education": 388,
+  "Electrical Engineering": 360,
+  "Consultant": 344,
+  "Sales": 342,
+  "Digital Media": 340,
+  "Accountant": 337,
+  "Building and Construction": 335,
+  "Mechanical Engineer": 335,
+  "Finance": 331,
+  "Aviation": 327,
+  "Operations Manager": 327,
+  "Testing": 322,
+  "Management": 320,
+  "Apparel": 316,
+  "Business Analyst": 311,
+  "Public Relations": 309,
+  "Civil Engineer": 308,
+  "Network Security Engineer": 306,
+  "Architecture": 305,
+  "Human Resources": 303,
+  "Java Developer": 303,
+  "Automobile": 302,
+  "Health and Fitness": 295,
+  "Banking": 292,
+  "DotNet Developer": 289,
+  "SAP Developer": 284,
+  "Advocate": 281,
+  "Web Designing": 278,
+  "Data Science": 274,
+  "Information Technology": 259,
+  "ETL Developer": 257,
+  "SQL Developer": 250,
+  "Arts": 248,
+  "DevOps": 248,
+  "Designing": 247,
+  "PMO": 245,
+  "Database": 237,
+  "Agriculture": 227,
+  "Python Developer": 210,
+  "BPO": 197,
+  "Food and Beverages": 145,
+  "React Developer": 108,
+  "Blockchain": 43
+ }
+}

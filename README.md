@@ -1,0 +1,214 @@
+# Shortlist — AI Resume Analyzer & Job Matcher
+
+Paste or upload a resume and a job description. Shortlist scores how well they match, explains the score, finds the skills you are missing, and builds a learning path for those skills. It also shows market data on skill demand, salaries and hiring trends.
+
+**All processing happens in your browser.** The trained models are exported as JSON and run client-side in plain JavaScript, so no resume text is ever sent to a server. The site is fully static and ready for Vercel.
+
+- **Light, calm interface:** white, cream and soft neutral tones with purple accents.
+- **Static site:** no backend or build step. Vercel serves the `web/` folder as is.
+- **Reproducible:** one script rebuilds every dataset, model, figure and site file from the raw sources.
+
+---
+
+## Features
+
+| Area | What it does |
+|---|---|
+| **Match scoring (ML)** | A gradient-boosted regressor scores each resume–job pair from 0 to 100, using 11 interpretable features. It was trained on 9,544 labelled pairs and is exported to JSON so the browser can run the trees directly. |
+| **Fit classification (ML)** | A 3-class model (No fit / Potential fit / Good fit) trained on 6,241 labelled resume–JD pairs. |
+| **Category classification (NLP)** | TF-IDF plus logistic regression across 43 resume categories. |
+| **Semantic similarity (NLP)** | all-MiniLM-L6-v2 sentence embeddings, run in the browser with Transformers.js and quantised to 8-bit. This step is optional; without it the app falls back to TF-IDF only. |
+| **TF-IDF similarity (NLP)** | Cosine similarity between the resume and the JD, computed with a vocabulary and IDF learned from the training corpus. |
+| **Named entity recognition (NLP)** | A rule and gazetteer tagger for skills, degrees, institutions, job titles, dates, years of experience, emails and phone numbers, shown as inline highlights you can toggle. |
+| **Skill gap and learning paths** | Missing skills are ranked by JD emphasis, market demand and salary premium. Each comes with an ordered learning path that respects prerequisites, gives hour estimates and links to free official resources (165 links, all checked). |
+| **Role matching** | Ranks your resume against 30 role profiles built from market data, using 60% skill coverage and 40% semantic similarity. |
+| **Market insights (Data science)** | Top skills by role, salary bands by role and seniority, 2023 monthly skill trends, salary premiums for each skill, and 2023 vs 2026 changes in skill share. |
+| **Model lab** | Every evaluation number in this README, reproduced in the UI next to its baseline. |
+| **Uploads** | Reads PDF (pdf.js), DOCX (mammoth) and TXT files locally in the browser. |
+
+---
+
+## Results
+
+All numbers come from `reports/*.json` and are produced by the pipeline. Splits are grouped so that the same resume, or the same JD, never appears in both train and test.
+
+### Resume–job match score (regression)
+
+The model was trained on 9,544 pairs (344 resumes × 28 jobs) from the Kaggle resume dataset. Cross-validation uses GroupKFold grouped by resume.
+
+| Model | Spearman | NDCG@10 |
+|---|---|---|
+| **HGB, all features (shipped)** | **0.607** | 0.868 |
+| HGB, no embeddings (offline fallback) | 0.570 | 0.844 |
+| Ridge, all features | 0.411 | 0.893 |
+| Embedding cosine only | 0.341 | 0.862 |
+| TF-IDF cosine only | 0.254 | 0.743 |
+
+When tested on jobs the model has never seen, HGB reaches NDCG@10 0.919 and Spearman 0.418.
+
+![Match regression](reports/figures/match_regression.png)
+
+### Fit classification (3-class)
+
+The split is 6,241 train and 1,759 test pairs. No test JD appears in training.
+
+| Model | Macro-F1 |
+|---|---|
+| Majority class | 0.218 |
+| Logistic regression | 0.415 |
+| HGB | 0.426 |
+| **LogReg + embedding interactions (shipped)** | **0.452** (one-vs-rest AUC 0.632) |
+
+![Fit classification](reports/figures/fit_classification.png)
+
+### Resume category (43 classes)
+
+The model was trained on [Resume Atlas](https://huggingface.co/datasets/ahmedheakl/resume-atlas), after removing duplicates.
+
+| Model | Accuracy | Macro-F1 | Top-3 |
+|---|---|---|---|
+| **TF-IDF + LogReg (shipped)** | 0.801 | 0.801 | 0.928 |
+| TF-IDF + LinearSVC | 0.810 | 0.803 | — |
+| MiniLM + LogReg | 0.731 | 0.726 | 0.878 |
+| TF-IDF + ComplementNB | 0.683 | 0.665 | 0.853 |
+
+As a cross-dataset check, the model was also tested on LiveCareer resumes (20 overlapping labels, 1,642 test resumes). It scores 0.673 accuracy there.
+
+![Category](reports/figures/category.png)
+
+### Named entity recognition
+
+Tested on the Dataturks annotated resumes (160 train, 60 test).
+
+| Model | Macro-F1 |
+|---|---|
+| **Rules + gazetteer (shipped, runs in browser)** | 0.466 |
+| spaCy NER trained on 160 resumes | 0.510 |
+| Hybrid | 0.521 |
+
+Skill extraction was also tested on 1,342 resume-parser documents. It found 96.9% of the gold skills that exist in the taxonomy (recall). Precision was 0.344, but this is a lower bound because the gold labels are incomplete.
+
+![NER](reports/figures/ner.png)
+
+### Market findings
+
+- **Data Analyst postings** now mention SQL, Python and Snowflake more often, comparing 2023 with 2026:
+
+  | Skill | 2023 | 2026 |
+  |---|---|---|
+  | SQL | 47% | 66% |
+  | Python | 29% | 46% |
+  | Snowflake | 3% | 11% |
+
+- **Screening datasets:** in the synthetic 30k set, years of experience drives the outcome (AUC 0.968). The 200k set has almost no learnable signal (AUC 0.559), so it is reported but not used for scoring. Age is excluded from every model.
+
+![Salary by role](reports/figures/salary_by_role.png)
+![Skill trend](reports/figures/skill_trend_2023.png)
+![LLM share](reports/figures/llm_share.png)
+
+---
+
+## Architecture
+
+```
+data/raw ──► scripts/00–08 (Python: pandas, scikit-learn, sentence-transformers, spaCy)
+              │  taxonomy (O*NET + curated seed, 1,301 skills)
+              │  market analysis, embeddings, models, NER evaluation
+              ▼
+        web/assets/data/*.json  (trees, coefficients, vocab, role profiles, market stats)
+              ▼
+        web/  (static HTML/CSS/JS) ──► browser: nlp.js · match.js · app.js · market.js · lab.js
+```
+
+- **Parity:** `src/rm/*.py` and `web/assets/js/{nlp,match}.js` implement the same feature logic. `tests/parity.mjs` checks the JS output against Python fixtures (758/758 checks pass).
+- **Browser models:**
+  - HGB trees run as JSON in plain JavaScript.
+  - MiniLM runs through [Transformers.js](https://huggingface.co/docs/transformers.js) and is loaded from a CDN only when you turn on semantic mode.
+
+### Repository layout
+
+```
+web/            static site (Vercel output directory)
+scripts/        00_download … 11_figures — the full pipeline
+src/rm/         shared Python: text normalisation, taxonomy seed, match features, roles, learning paths
+tests/          JS↔Python parity test + fixtures
+reports/        metrics JSON + figures
+vercel.json     static config, cache + security headers
+```
+
+---
+
+## Quick start
+
+### Deploy to Vercel
+
+**Option 1: Vercel website**
+
+1. Push this repo to GitHub.
+2. On [vercel.com/new](https://vercel.com/new), import the repo.
+3. Set **Framework Preset** to `Other`. Leave the build command empty.
+4. Set **Output Directory** to `web`. `vercel.json` already sets this.
+5. Click Deploy.
+
+**Option 2: command line**
+
+```bash
+npm i -g vercel
+vercel --prod
+```
+
+### Run locally
+
+```bash
+cd web && python3 -m http.server 8000
+# open http://localhost:8000
+```
+
+### Rebuild data and models
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python -m spacy download en_core_web_sm
+# Place the three Kaggle CSVs in data/raw/ (see Data sources), then:
+bash run_pipeline.sh   # 00_download → 11_figures, then the Node parity test
+```
+
+---
+
+## Data sources
+
+| Dataset | Used for | Licence |
+|---|---|---|
+| [Kaggle — Resume dataset (resume_data.csv)](https://www.kaggle.com/datasets/saugataroyarghya/resume-dataset) | Match-score regression (resume × job pairs with scores) | See Kaggle page |
+| [Kaggle — AI-driven resume screening](https://www.kaggle.com/datasets/sonalshinde123/ai-driven-resume-screening-dataset) | Screening insights (synthetic) | See Kaggle page |
+| [Kaggle — Resume screening 200k candidates](https://www.kaggle.com/datasets/rhythmghai/resume-screening-dataset-200k-candidates) | Screening insights (synthetic) | See Kaggle page |
+| [resume-job-description-fit](https://huggingface.co/datasets/cnamuangtoun/resume-job-description-fit) | 3-class fit model | Not stated |
+| [Resume Atlas](https://huggingface.co/datasets/ahmedheakl/resume-atlas) | 43-class category classifier | MIT |
+| [opensporks/resumes (LiveCareer)](https://huggingface.co/datasets/opensporks/resumes) | Cross-dataset category test | CC0 |
+| [resume-parser-dataset](https://huggingface.co/datasets/md-zain/resume-parser-dataset) | Skill-extraction evaluation | Not stated |
+| [Dataturks resume NER](https://github.com/DataTurks-Engg/Entity-Recognition-In-Resumes-SpaCy) | NER evaluation | See repo |
+| [data_jobs (Luke Barousse)](https://huggingface.co/datasets/lukebarousse/data_jobs) | 785,741 data jobs from 2023: skills, salaries, trends | Apache-2.0 |
+| [Tech job postings + salary](https://huggingface.co/datasets/zalizedata/tech-job-postings-salary-dataset) | 394,300 postings from 2026 | CC BY-NC 4.0 |
+| [LinkedIn job postings](https://huggingface.co/datasets/xanderios/linkedin-job-postings) | 33,246 postings from 2023 | MIT |
+| [O*NET 30.0](https://www.onetcenter.org/dl_files/database/db_30_0_text/) | Skill and technology taxonomy | CC BY 4.0 |
+| [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) | Sentence embeddings | Apache-2.0 |
+
+Raw data is not committed to the repo. Run `scripts/00_download.py` to fetch the public sources; the Kaggle files must be added by hand. Because the 2026 tech postings dataset is CC BY-NC, this project is non-commercial.
+
+---
+
+## Limits and honest notes
+
+- **What the score means:** it predicts how a labelled scoring process would rate a pair. It is not a hiring decision. Use it to find gaps, not to rank people.
+- **Fit classification:** macro-F1 is 0.45. This beats the baselines but is modest, because the labels are noisy and unseen JDs are hard.
+- **Taxonomy coverage:** skill extraction depends on the taxonomy. Niche or brand-new tools may be missed, and broad words can occasionally be over-matched.
+- **Market data:** it is skewed toward US tech and data roles. Salaries are in USD and the figures are descriptive. Premiums show correlation, not causation.
+- **Synthetic data:** the screening datasets are synthetic. Their findings are shown for exploration only.
+- **Bias:** demographic fields (age, gender, names) are never used as model inputs.
+
+See [MODEL_CARD.md](MODEL_CARD.md) for details.
+
+## License
+
+MIT © 2026 Kunal Datta. Third-party datasets keep their own licences.

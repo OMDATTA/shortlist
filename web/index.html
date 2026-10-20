@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Shortlist — AI Resume Analyzer &amp; Job Matcher</title>
+  <meta name="description" content="Match a resume to a job description, find skill gaps, get a learning path, and explore skill demand and salary trends. Runs entirely in your browser." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f1ecfb'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%236a46d4'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+  <link href="https://api.fontshare.com/v2/css?f[]=gambetta@400,500,600,400i,500i&f[]=general-sans@400,500,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./assets/css/style.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="#analyze" aria-label="Shortlist home"><span class="dot" aria-hidden="true"></span><span class="name">Shortlist</span></a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#analyze" data-view="analyze">Analyzer</a>
+        <a href="#market" data-view="market"><span class="lg">Market insights</span><span class="sm" aria-hidden="true">Market</span></a>
+        <a href="#lab" data-view="lab"><span class="lg">Model lab</span><span class="sm" aria-hidden="true">Models</span></a>
+        <a href="#about" data-view="about"><span class="lg">Data &amp; ethics</span><span class="sm" aria-hidden="true">About</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ============================== ANALYZER -->
+    <section class="view" id="view-analyze" aria-labelledby="h-analyze">
+      <div class="wrap">
+        <div class="intro">
+          <div>
+            <p class="eyebrow">Resume analyzer &amp; job matcher</p>
+            <h1 id="h-analyze" class="mt-2">See how a resume <em>reads</em> to a job, and what to learn next.</h1>
+          </div>
+          <div>
+            <p class="lede">Paste a resume and a job description. Shortlist scores the match with models trained on labelled resume–job pairs, finds missing skills, and builds a learning path from demand data across about 1.2 million job postings.</p>
+            <div class="facts" id="facts"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div><h2>Resume</h2><p class="sub">Paste text or upload a PDF, DOCX or TXT file.</p></div>
+              <div class="row-gap">
+                <label class="btn btn-ghost btn-sm file-btn">Upload file<input id="file" type="file" accept=".pdf,.docx,.txt,.md" aria-label="Upload resume file" /></label>
+                <button class="btn btn-ghost btn-sm" id="sample">Load sample</button>
+              </div>
+            </div>
+            <div class="field">
+              <label class="sr-only" for="resume">Resume text</label>
+              <textarea id="resume" placeholder="Paste the full resume text here…" spellcheck="false"></textarea>
+              <p class="hint" id="resume-hint">Nothing leaves your browser. Files are read locally.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div><h2>Target</h2><p class="sub">Compare against a specific posting or a role profile.</p></div>
+              <div class="seg" role="group" aria-label="Target type">
+                <button id="mode-jd" aria-pressed="true">Job description</button>
+                <button id="mode-role" aria-pressed="false">Role profile</button>
+              </div>
+            </div>
+            <div id="jd-pane" class="field">
+              <label class="sr-only" for="jd">Job description</label>
+              <textarea id="jd" placeholder="Paste the job description, with the job title on the first line…" spellcheck="false"></textarea>
+              <p class="hint">Put the job title on the first line so title matching works.</p>
+            </div>
+            <div id="role-pane" class="stack" hidden>
+              <div class="field">
+                <label for="role">Role</label>
+                <select id="role"></select>
+              </div>
+              <div class="card tint" id="role-preview"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <div class="row-gap">
+            <label class="toggle"><input type="checkbox" id="use-emb" checked /> Semantic model (MiniLM, about 23 MB, downloaded once)</label>
+            <span class="status" id="emb-status" data-state="idle"><span class="pip" aria-hidden="true"></span><span class="txt">Loads on first analysis</span></span>
+          </div>
+          <button class="btn btn-primary" id="go">Analyze match</button>
+        </div>
+
+        <div id="results" aria-live="polite">
+          <div class="empty">
+            <h2>Results appear here</h2>
+            <p>You get a compatibility score with its breakdown, matched and missing skills, a ranked learning path, your best-fitting roles, a resume category, highlighted entities and a checklist benchmarked on thousands of real resumes. Use “Load sample” to try it.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== MARKET -->
+    <section class="view" id="view-market" aria-labelledby="h-market" hidden>
+      <div class="wrap">
+        <div class="page-head">
+          <p class="eyebrow">Skill demand &amp; salaries</p>
+          <h1 id="h-market" class="mt-2">What the job market asks for</h1>
+          <p>Skill shares, salaries and trends from <span id="mk-n"></span> postings: LinkedIn (2023), a 2023 data-jobs corpus and a 2026 ATS snapshot of tech-company postings.</p>
+        </div>
+        <div class="kpis" id="mk-kpis"></div>
+
+        <div class="card mt-6">
+          <div class="card-head">
+            <div><h2>Top skills for a role</h2><p class="sub" id="mk-role-sub">Share of postings that mention each skill.</p></div>
+            <div class="controls">
+              <div class="field"><label for="mk-role">Role</label><select id="mk-role"></select></div>
+              <div class="field"><label for="mk-source">Source</label><select id="mk-source"><option value="tech">2026 ATS snapshot</option><option value="li">LinkedIn 2023</option></select></div>
+            </div>
+          </div>
+          <div class="chart-box tall"><canvas id="ch-skills" role="img" aria-label="Top skills for the selected role"></canvas></div>
+        </div>
+
+        <div class="grid-2 mt-6">
+          <div class="card">
+            <div class="card-head"><div><h2>Salary by seniority</h2><p class="sub" id="mk-sal-sub">Median and interquartile range, USD per year (2026 snapshot).</p></div></div>
+            <div class="chart-box"><canvas id="ch-level" role="img" aria-label="Salary by seniority"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><h2>Median salary by role</h2><p class="sub">Annual USD, 2026 snapshot vs LinkedIn 2023.</p></div></div>
+            <div class="chart-box"><canvas id="ch-salary" role="img" aria-label="Median salary by role"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card mt-6">
+          <div class="card-head">
+            <div><h2>Skill demand through 2023</h2><p class="sub">Monthly share of data-job postings mentioning each skill.</p></div>
+          </div>
+          <div class="chart-box"><canvas id="ch-trend" role="img" aria-label="Monthly skill demand in 2023"></canvas></div>
+        </div>
+
+        <div class="grid-2 mt-6">
+          <div class="card">
+            <div class="card-head">
+              <div><h2>Salary premium by skill</h2><p class="sub">Median salary with the skill minus without it, within the same role.</p></div>
+              <div class="field"><label for="mk-prem-role" class="sr-only">Role</label><select id="mk-prem-role"></select></div>
+            </div>
+            <div class="chart-box"><canvas id="ch-premium" role="img" aria-label="Salary premium by skill"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <div><h2>2023 → 2026 skill shift</h2><p class="sub">Share of postings in each source. Directional only, as the sources differ.</p></div>
+              <div class="field"><label for="mk-cmp-role" class="sr-only">Role</label><select id="mk-cmp-role"></select></div>
+            </div>
+            <div class="chart-box"><canvas id="ch-compare" role="img" aria-label="Skill share 2023 vs 2026"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card mt-6">
+          <div class="card-head"><div><h2>Where LLM skills show up in 2026</h2><p class="sub">Share of postings in each role that mention LLMs, generative AI or prompt engineering.</p></div></div>
+          <div class="chart-box tall"><canvas id="ch-llm" role="img" aria-label="LLM mention share by role"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== MODEL LAB -->
+    <section class="view" id="view-lab" aria-labelledby="h-lab" hidden>
+      <div class="wrap">
+        <div class="page-head">
+          <p class="eyebrow">Evaluation</p>
+          <h1 id="h-lab" class="mt-2">Model lab</h1>
+          <p>How every model in the analyzer was trained and how well it holds up on held-out data. All splits keep a resume or job on one side only.</p>
+        </div>
+        <div id="lab"></div>
+      </div>
+    </section>
+
+    <!-- ============================== ABOUT -->
+    <section class="view" id="view-about" aria-labelledby="h-about" hidden>
+      <div class="wrap">
+        <div class="page-head">
+          <p class="eyebrow">Sources, limits &amp; responsible use</p>
+          <h1 id="h-about" class="mt-2">Data &amp; ethics</h1>
+        </div>
+        <div class="grid-results">
+          <div class="prose" id="ethics"></div>
+          <div class="src-list" id="sources"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Shortlist. An open-source portfolio project by Kunal Datta. MIT licence.</span>
+      <span>A decision aid, not a hiring decision. All analysis runs locally in your browser.</span>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  <script type="module" src="./assets/js/app.js"></script>
+</body>
+</html>

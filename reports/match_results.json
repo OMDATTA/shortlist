@@ -1,0 +1,153 @@
+{
+ "regression": {
+  "baseline: tfidf_cos": {
+   "spearman": 0.2537,
+   "mae": 0.6066,
+   "ndcg10_per_job": 0.7426,
+   "auc_top_quartile": 0.6318
+  },
+  "baseline: emb_cos": {
+   "spearman": 0.3406,
+   "mae": 0.2398,
+   "ndcg10_per_job": 0.8619,
+   "auc_top_quartile": 0.6711
+  },
+  "baseline: skill_cov": {
+   "spearman": 0.2057,
+   "mae": 0.5245,
+   "ndcg10_per_job": 0.7939,
+   "auc_top_quartile": 0.6072
+  },
+  "baseline: hard_cov": {
+   "spearman": 0.2196,
+   "mae": 0.5404,
+   "ndcg10_per_job": 0.7943,
+   "auc_top_quartile": 0.6123
+  },
+  "baseline: jaccard": {
+   "spearman": 0.1915,
+   "mae": 0.6117,
+   "ndcg10_per_job": 0.7661,
+   "auc_top_quartile": 0.5863
+  },
+  "Ridge (no embeddings)": {
+   "spearman": 0.3352,
+   "mae": 0.1248,
+   "ndcg10_per_job": 0.8511,
+   "auc_top_quartile": 0.6825
+  },
+  "Ridge (all features)": {
+   "spearman": 0.4109,
+   "mae": 0.1208,
+   "ndcg10_per_job": 0.8933,
+   "auc_top_quartile": 0.7218
+  },
+  "HistGradientBoosting (all features)": {
+   "spearman": 0.6065,
+   "mae": 0.1013,
+   "ndcg10_per_job": 0.8679,
+   "auc_top_quartile": 0.7878
+  },
+  "HistGradientBoosting (no embeddings)": {
+   "spearman": 0.5696,
+   "mae": 0.1048,
+   "ndcg10_per_job": 0.844,
+   "auc_top_quartile": 0.7659
+  }
+ },
+ "regression_unseen_jobs": {
+  "baseline: emb_cos": {
+   "spearman": 0.3406,
+   "mae": 0.2398,
+   "ndcg10_per_job": 0.8619,
+   "auc_top_quartile": 0.6711
+  },
+  "Ridge (all features)": {
+   "spearman": 0.3225,
+   "mae": 0.1268,
+   "ndcg10_per_job": 0.8918,
+   "auc_top_quartile": 0.6788
+  },
+  "HistGradientBoosting (all features)": {
+   "spearman": 0.4175,
+   "mae": 0.1228,
+   "ndcg10_per_job": 0.9194,
+   "auc_top_quartile": 0.7207
+  },
+  "HistGradientBoosting (no embeddings)": {
+   "spearman": 0.3475,
+   "mae": 0.1272,
+   "ndcg10_per_job": 0.9225,
+   "auc_top_quartile": 0.6828
+  }
+ },
+ "classification": {
+  "majority class": {
+   "test_macro_f1": 0.2184,
+   "test_accuracy": 0.4872
+  },
+  "LogReg (no embeddings)": {
+   "test_macro_f1": 0.3997,
+   "test_accuracy": 0.4269,
+   "test_auc_goodfit_vs_rest": 0.5808,
+   "test_spearman_expected": 0.1402,
+   "cv_macro_f1_jd_grouped": 0.428
+  },
+  "LogReg (all features)": {
+   "test_macro_f1": 0.4152,
+   "test_accuracy": 0.4451,
+   "test_auc_goodfit_vs_rest": 0.5961,
+   "test_spearman_expected": 0.1775,
+   "cv_macro_f1_jd_grouped": 0.4256
+  },
+  "HistGradientBoosting (all features)": {
+   "test_macro_f1": 0.4259,
+   "test_accuracy": 0.4616,
+   "test_auc_goodfit_vs_rest": 0.6062,
+   "test_spearman_expected": 0.2264,
+   "cv_macro_f1_jd_grouped": 0.4219
+  },
+  "LogReg (features + embedding interactions)": {
+   "test_macro_f1": 0.4521,
+   "test_accuracy": 0.4815,
+   "test_auc_goodfit_vs_rest": 0.6321,
+   "test_spearman_expected": 0.2587,
+   "cv_macro_f1_jd_grouped": 0.4485
+  },
+  "transfer: resume_data Ridge score -> fit labels": {
+   "test_spearman": 0.1923,
+   "test_auc_goodfit_vs_rest": 0.5929
+  }
+ },
+ "n_pairs": 9544,
+ "n_resumes": 344,
+ "n_jobs": 28,
+ "fit_train": 6241,
+ "fit_test": 1759,
+ "ridge_coefs": {
+  "skill_cov": -0.028575,
+  "hard_cov": 0.037327,
+  "jaccard": 0.003797,
+  "tfidf_cos": -0.01014,
+  "emb_cos": 0.049633,
+  "title_overlap": -0.002327,
+  "exp_gap": -0.014289,
+  "exp_short": 0.034187,
+  "edu_gap": 0.000321,
+  "n_jd_skills": 0.007847,
+  "log_res_words": 0.02796
+ },
+ "feature_means_A": {
+  "skill_cov": 0.1519,
+  "hard_cov": 0.1393,
+  "jaccard": 0.0492,
+  "tfidf_cos": 0.0546,
+  "emb_cos": 0.4431,
+  "title_overlap": 0.1869,
+  "exp_gap": 3.5416,
+  "exp_short": -0.8828,
+  "edu_gap": 0.0472,
+  "n_jd_skills": 2.0964,
+  "log_res_words": 4.8265
+ }
+}

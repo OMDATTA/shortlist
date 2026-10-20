@@ -1,0 +1,129 @@
+{
+ "rule_gazetteer": {
+  "EMAIL": {
+   "precision": 0.566,
+   "recall": 0.909,
+   "f1": 0.698
+  },
+  "DEGREE": {
+   "precision": 0.339,
+   "recall": 0.627,
+   "f1": 0.44
+  },
+  "INSTITUTION": {
+   "precision": 0.441,
+   "recall": 0.5,
+   "f1": 0.468
+  },
+  "ORG": {
+   "precision": 0.203,
+   "recall": 0.327,
+   "f1": 0.25
+  },
+  "TITLE": {
+   "precision": 0.395,
+   "recall": 0.612,
+   "f1": 0.48
+  },
+  "SKILL": {
+   "precision": 0.368,
+   "recall": 0.696,
+   "f1": 0.481
+  },
+  "EXPERIENCE": {
+   "precision": 0.308,
+   "recall": 0.8,
+   "f1": 0.444
+  },
+  "macro_f1": 0.466
+ },
+ "spacy_trained_160_docs": {
+  "EMAIL": {
+   "precision": 0.775,
+   "recall": 0.912,
+   "f1": 0.838
+  },
+  "DEGREE": {
+   "precision": 0.644,
+   "recall": 0.537,
+   "f1": 0.586
+  },
+  "INSTITUTION": {
+   "precision": 0.54,
+   "recall": 0.509,
+   "f1": 0.524
+  },
+  "ORG": {
+   "precision": 0.534,
+   "recall": 0.596,
+   "f1": 0.564
+  },
+  "TITLE": {
+   "precision": 0.5,
+   "recall": 0.673,
+   "f1": 0.574
+  },
+  "SKILL": {
+   "precision": 1.0,
+   "recall": 0.063,
+   "f1": 0.119
+  },
+  "EXPERIENCE": {
+   "precision": 0.333,
+   "recall": 0.4,
+   "f1": 0.364
+  },
+  "macro_f1": 0.51
+ },
+ "hybrid_rules_plus_spacy": {
+  "EMAIL": {
+   "precision": 0.566,
+   "recall": 0.909,
+   "f1": 0.698
+  },
+  "DEGREE": {
+   "precision": 0.339,
+   "recall": 0.627,
+   "f1": 0.44
+  },
+  "INSTITUTION": {
+   "precision": 0.54,
+   "recall": 0.509,
+   "f1": 0.524
+  },
+  "ORG": {
+   "precision": 0.534,
+   "recall": 0.596,
+   "f1": 0.564
+  },
+  "TITLE": {
+   "precision": 0.5,
+   "recall": 0.673,
+   "f1": 0.574
+  },
+  "SKILL": {
+   "precision": 0.368,
+   "recall": 0.696,
+   "f1": 0.481
+  },
+  "EXPERIENCE": {
+   "precision": 0.333,
+   "recall": 0.4,
+   "f1": 0.364
+  },
+  "macro_f1": 0.521
+ },
+ "skill_extraction_resume_parser_test": {
+  "docs": 1342,
+  "precision_vs_gold_tech_tools": 0.344,
+  "recall_of_mappable_gold": 0.969,
+  "gold_strings_mappable_to_taxonomy": 0.563,
+  "note": "precision is a lower bound: gold lists only technical/tool skills, the extractor also finds domain and soft skills",
+  "precision_tech_vs_all_gold_skill_types": 0.548
+ },
+ "dataturks_split": {
+  "train": 160,
+  "test": 40,
+  "note": "EMAIL gold spans in Dataturks are mostly Indeed profile URLs, so the rule system counts emails and URLs as contact links"
+ }
+}

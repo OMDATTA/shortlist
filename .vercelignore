@@ -1,0 +1,10 @@
+/data
+/scripts
+/src
+/tests
+/reports
+/docs
+/notebooks
+*.npy
+*.parquet
+__pycache__
