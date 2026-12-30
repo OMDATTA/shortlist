@@ -50,7 +50,7 @@ def lambdarank(frame, features):
         idx = train[np.argsort(frame.iloc[train].rid.values,kind="stable")]
         groups = frame.iloc[idx].groupby("rid",sort=False).size().values
         labels = np.rint(frame.iloc[idx].score.values.clip(0,1)*10).astype(int)
-        model = LGBMRanker(objective="lambdarank",n_estimators=100,random_state=42,verbosity=-1)
+        model = LGBMRanker(objective="lambdarank",n_estimators=100,n_jobs=1,random_state=42,verbosity=-1)
         model.fit(x.iloc[idx],labels,group=groups)
         pred[test]=model.predict(x.iloc[test])
     return pred
