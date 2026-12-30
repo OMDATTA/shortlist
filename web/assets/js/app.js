@@ -1,4 +1,4 @@
-import { mount, reset } from "../report.js";
+import { mount, reset, mountWorkspace } from "../report.js";
 import { profile, requirements, compare } from "./evidence.js";
 import {
   SkillMatcher,
@@ -900,7 +900,49 @@ function setMode(m) {
   $("#jd-pane").hidden = m !== "jd";
   $("#role-pane").hidden = m !== "role";
 }
+async function upload(file) {
+  const version = ++fileVersion;
+  invalidate();
+  updateDocument("#resume", "");
+  $("#years").value = "";
+  const hint = $("#resume-hint");
+  hint.classList.remove("bad");
+  const ext = (file.name.split(".").pop() || "").toLowerCase();
+  if (!["pdf", "docx", "txt", "md"].includes(ext)) {
+    hint.classList.add("bad");
+    hint.textContent = `${file.name} is not supported. Use PDF, DOCX or TXT (older .doc files: save as DOCX first).`;
+    return;
+  }
+  if (file.size > MAX_FILE_MB * 1024 * 1024) {
+    hint.classList.add("bad");
+    hint.textContent = `${file.name} is larger than ${MAX_FILE_MB} MB. Use a smaller file or paste the text.`;
+    return;
+  }
+  hint.textContent = `Reading ${file.name}…`;
+  try {
+    const text = await readFile(file);
+    if (version !== fileVersion) return;
+    invalidate();
+    if (text.split(/\s+/).filter(Boolean).length < 30)
+      throw new Error(
+        "almost no text was found (scanned PDFs are images and cannot be read)",
+      );
+    updateDocument("#resume", text);
+    hint.textContent = `Loaded ${file.name} locally. Check the text and fix any garbled lines.`;
+  } catch (err) {
+    if (version !== fileVersion) return;
+    hint.classList.add("bad");
+    hint.textContent = `Could not read ${file.name}: ${String(err.message || err).replace(/\.+$/, "")}. Paste the text instead.`;
+  }
+}
+
+function updateDocument(id, text) {
+  const el = $(id);
+  el.value = text;
+  el.dispatchEvent(new Event("documentchange"));
+}
 async function init() {
+  mountWorkspace($("#editors"), { onUpload: upload, onAnalyze: analyze });
   route();
   for (const id of ["cache", "uncache"])
     $("#" + id).onclick = async () => {
@@ -952,7 +994,9 @@ async function init() {
     invalidate();
     worker?.terminate();
     worker = null;
-    $("#resume").value = $("#jd").value = $("#years").value = "";
+    updateDocument("#jd", "");
+    updateDocument("#resume", "");
+    $("#years").value = "";
     $("#resume-hint").textContent = "Workspace cleared.";
     $("#resume-hint").classList.remove("bad");
     setMode("jd");
@@ -980,8 +1024,8 @@ async function init() {
     $("#resume-hint").textContent = "Fictional sample · Priya Raman";
     $("#resume-hint").classList.remove("bad");
     $("#years").value = "";
-    $("#resume").value = SAMPLE_RESUME;
-    if (state.mode === "jd") $("#jd").value = SAMPLE_JD;
+    updateDocument("#resume", SAMPLE_RESUME);
+    if (state.mode === "jd") updateDocument("#jd", SAMPLE_JD);
   });
   $("#go").addEventListener("click", analyze);
   $("#use-emb").addEventListener("change", (e) =>
@@ -990,47 +1034,10 @@ async function init() {
       e.target.checked
         ? state.extractor
           ? "Semantic model ready"
-          : "Loads on first analysis"
+          : "MiniLM · 45 MB on first use"
         : "Off, using TF-IDF only",
     ),
   );
-  $("#file").addEventListener("change", async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const version = ++fileVersion;
-    invalidate();
-    $("#resume").value = $("#years").value = "";
-    const hint = $("#resume-hint");
-    hint.classList.remove("bad");
-    const ext = (file.name.split(".").pop() || "").toLowerCase();
-    e.target.value = ""; // allow re-selecting the same file
-    if (!["pdf", "docx", "txt", "md"].includes(ext)) {
-      hint.classList.add("bad");
-      hint.textContent = `${file.name} is not supported. Use PDF, DOCX or TXT (older .doc files: save as DOCX first).`;
-      return;
-    }
-    if (file.size > MAX_FILE_MB * 1024 * 1024) {
-      hint.classList.add("bad");
-      hint.textContent = `${file.name} is larger than ${MAX_FILE_MB} MB. Use a smaller file or paste the text.`;
-      return;
-    }
-    hint.textContent = `Reading ${file.name}…`;
-    try {
-      const text = await readFile(file);
-      if (version !== fileVersion) return;
-      invalidate();
-      if (text.split(/\s+/).filter(Boolean).length < 30)
-        throw new Error(
-          "almost no text was found (scanned PDFs are images and cannot be read)",
-        );
-      $("#resume").value = text;
-      hint.textContent = `Loaded ${file.name} locally. Check the text and fix any garbled lines.`;
-    } catch (err) {
-      if (version !== fileVersion) return;
-      hint.classList.add("bad");
-      hint.textContent = `Could not read ${file.name}: ${String(err.message || err).replace(/\.+$/, "")}. Paste the text instead.`;
-    }
-  });
   const core = await loadCore();
   const sel = $("#role");
   sel.innerHTML = core.roles

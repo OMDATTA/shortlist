@@ -12,6 +12,8 @@ node tests/serve.mjs 8000
 
 Open [localhost:8000](http://localhost:8000), choose **Try a sample**, then **Analyze match**. The fictional applicant built SQL pipelines and Tableau dashboards. Look at the Python and machine learning rows to see the difference between demonstrated work and a gap. Turn off semantic matching to skip the initial model download.
 
+Drag a résumé into the left editor or choose **Upload file**. Drag the divider to change the split, or focus it and use the arrow keys. Double-click the divider or press Enter to restore equal widths. Press Ctrl+Enter or ⌘+Enter in either editor to run the analysis.
+
 ## Reading the report
 
 The headline **evidence index** comes from visible English-language rules. Required, listed and preferred skills receive weights of 2, 1 and 0.5. Demonstrated, mentioned and beginner evidence earns full, half and quarter credit respectively. Negated, planned, learning and missing skills earn zero. The index is the percentage of available weighted credit. It measures writing, not ability. A skills list alone cannot earn full credit.
@@ -192,7 +194,7 @@ node tests/serve.mjs 8000        # or: cd web && python3 -m http.server 8000
 
 ### Develop the report
 
-The compiled report is committed so deployment stays static. After editing `ui/report.tsx`, rebuild it and commit the generated bundle with the source. CI verifies the two agree.
+The compiled report is committed so deployment stays static. After editing `ui/report.tsx` or `ui/Workspace.tsx`, rebuild it and commit the generated bundle with the source. CI verifies the two agree.
 
 ```bash
 npm --prefix ui ci
@@ -275,4 +277,4 @@ See [MODEL_CARD.md](MODEL_CARD.md) for details.
 
 ## License
 
-MIT © 2026 Kunal Datta. Third-party datasets keep their own licences.
+Copyright 2026 Kunal Datta. The project code is licensed under the [Apache License, Version 2.0](LICENSE). See [NOTICE](NOTICE) for attribution. Third-party libraries, fonts, models and datasets retain their own terms, including the non-commercial restriction on the 2026 ATS data.

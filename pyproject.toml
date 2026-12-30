@@ -3,7 +3,7 @@ name = "ai-resume-analyzer-job-matcher"
 version = "1.1.0"
 description = "Training and analysis pipeline for Shortlist, an in-browser resume analyzer and job matcher."
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = { file = "LICENSE" }
 
 [tool.ruff]
 line-length = 180

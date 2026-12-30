@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Shortlist — AI Resume Analyzer &amp; Job Matcher</title>
+  <title>Shortlist — Résumé review and job matching</title>
   <meta name="description" content="Match a resume to a job description, find skill gaps, get a learning path, and explore skill demand and salary trends. Runs entirely in your browser." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f1ecfb'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%236a46d4'/%3E%3C/svg%3E" />
   <link rel="preload" href="./vendor/fonts/general-sans-400.woff2" as="font" type="font/woff2" crossorigin />
@@ -31,58 +31,21 @@
     <section class="view" id="view-analyze" aria-labelledby="h-analyze">
       <div class="wrap">
         <div class="deskhead">
-          <div><p class="eyebrow">Candidate workspace</p>
+          <div>
             <h1 id="h-analyze">Résumé review</h1>
-            <p>Check each job requirement against the words in your résumé.</p></div>
+            <p>Compare a résumé with a job posting or a role profile.</p></div>
           <div class="row-gap"><button class="btn btn-ghost btn-sm" id="sample">Try a sample</button><button id="clear">Clear workspace</button></div>
         </div>
-        <div class="grid-2">
-          <div class="card">
-            <div class="card-head">
-              <div><h2><b>01</b> Résumé</h2></div>
-              <div class="row-gap">
-                <label class="btn btn-ghost btn-sm file-btn">Upload file<input id="file" type="file" accept=".pdf,.docx,.txt,.md" aria-label="Upload resume file" /></label>
-
-              </div>
-            </div>
-            <div class="field">
-              <label class="sr-only" for="resume">Resume text</label>
-              <textarea id="resume" placeholder="Paste your résumé here or upload a PDF, DOCX, TXT or Markdown file." spellcheck="false"></textarea>
-              <p class="hint" id="resume-hint">Local processing only · 10 MB file limit</p>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <div><h2><b>02</b> Target role</h2></div>
-              <div class="seg" role="group" aria-label="Target type">
-                <button id="mode-jd" aria-pressed="true">Job description</button>
-                <button id="mode-role" aria-pressed="false">Role profile</button>
-              </div>
-            </div>
-            <div id="jd-pane" class="field">
-              <label class="sr-only" for="jd">Job description</label>
-              <textarea id="jd" placeholder="Start with the job title, then paste the responsibilities and requirements." spellcheck="false"></textarea>
-              <p class="hint">Include required and preferred qualifications.</p>
-            </div>
-            <div id="role-pane" class="stack" hidden>
-              <div class="field">
-                <label for="role">Role</label>
-                <select id="role"></select>
-              </div>
-              <div class="card tint" id="role-preview"></div>
-            </div>
-          </div>
-        </div>
+        <div id="editors"></div>
 
         <div class="action-bar">
           <label>Review for <select id="track"><option>Professional</option><option>Graduate</option></select></label>
           <label>Years worked <input id="years" type="number" min="0" max="65" step="any" placeholder="Auto" /></label>
           <div class="row-gap">
-            <label class="toggle"><input type="checkbox" id="use-emb" checked /> Semantic matching · 45 MB</label>
-            <span class="status" id="emb-status" data-state="idle"><span class="pip" aria-hidden="true"></span><span class="txt">MiniLM loads on first use</span></span>
+            <label class="toggle"><input type="checkbox" id="use-emb" checked /> Semantic matching</label>
+            <span class="status" id="emb-status" data-state="idle"><span class="pip" aria-hidden="true"></span><span class="txt">MiniLM · 45 MB on first use</span></span>
           </div>
-          <button class="btn btn-ghost" id="cancel" hidden>Cancel</button><button class="btn btn-primary" id="go">Analyze match</button>
+          <button class="btn btn-ghost" id="cancel" hidden>Cancel</button><button class="btn btn-primary" id="go" aria-keyshortcuts="Control+Enter Meta+Enter" title="Ctrl or ⌘ + Enter">Analyze match</button>
         </div>
 
         <div id="results" aria-live="polite"></div>
@@ -195,7 +158,7 @@
 
   <footer class="site-footer">
     <div class="wrap">
-      <span>Shortlist. By Kunal Datta · MIT licence.</span>
+      <span>Shortlist · Kunal Datta · Apache 2.0</span>
       <span>Documents stay in this browser. Refresh to discard your session.</span>
     </div>
   </footer>

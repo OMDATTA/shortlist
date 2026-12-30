@@ -533,3 +533,4 @@ export function reset() {
   root?.unmount();
   root = undefined;
 }
+export { mountWorkspace } from "./Workspace";

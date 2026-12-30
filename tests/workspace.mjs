@@ -19,9 +19,38 @@ try {
       errors.push("Unexpected request");
   });
   await page.goto(url);
+  await page.waitForSelector(".workbench");
+  for (const width of [360, 390, 768, 851, 1024, 1440, 1920, 2560]) {
+    await page.setViewportSize({ width, height: 930 });
+    const rect = await page.locator(".workbench").boundingBox();
+    assert.ok(
+      rect.x <= 24 && width - rect.x - rect.width <= 24,
+      "Unexpected margins at " + width,
+    );
+    assert.ok(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth,
+      ),
+      "Workspace overflow at " + width,
+    );
+    console.log(width, rect.x, width - rect.x - rect.width);
+  }
+  await page.setViewportSize({ width: 1440, height: 930 });
+  const divider = page.getByRole("separator", {
+    name: "Resize document panels",
+  });
+  await divider.press("ArrowRight");
+  assert.equal(await divider.getAttribute("aria-valuenow"), "55");
+  await divider.press("Enter");
+  assert.equal(await divider.getAttribute("aria-valuenow"), "50");
   await page.click("#sample");
+  await page.waitForFunction(
+    () => document.querySelector(".wordcount").dataset.ready === "true",
+  );
   await page.uncheck("#use-emb");
-  await page.click("#go");
+  await page.locator("#resume").press("Control+Enter");
   await page.waitForSelector("#r-score");
   const button = (name) =>
     page.getByRole("button", { name, exact: true }).click();
