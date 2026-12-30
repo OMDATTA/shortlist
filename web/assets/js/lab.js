@@ -93,18 +93,18 @@ export async function renderLab(state, getJSON, view) {
 function renderAbout(R) {
   $("#ethics").innerHTML = `
   <h2>How it works</h2>
-  <p>Everything runs in your browser. The resume and job description are parsed with a 1,300-skill taxonomy and rule-based entity recognition, compared with TF-IDF and, if enabled, MiniLM sentence embeddings, and scored by a gradient-boosted model trained on ${R.match.n_pairs.toLocaleString()} labelled resume–job pairs. Nothing is uploaded; the only network requests fetch the model files and libraries.</p>
+  <p>Everything runs in your browser. The resume and job description are parsed with a 1,300-skill taxonomy and rule-based entity recognition, compared with TF-IDF and, if enabled, MiniLM sentence embeddings, and scored by a gradient-boosted model trained on ${R.match.n_pairs.toLocaleString()} labelled resume–job pairs. Files are processed locally. Clear workspace discards the report. Saved exports remain on your device. The evidence index uses English language rules that can misread context or copied requirements.</p>
   <h2>Limits</h2>
   <ul>
     <li>The compatibility score imitates the labels it was trained on. Those labels come from public datasets, not from your target employer.</li>
-    <li>Fit-class probabilities are only modestly better than chance on held-out jobs (macro-F1 about 0.45 vs 0.22 for a majority guess). Treat them as a hint.</li>
+    <li>Fit-class probabilities are only modestly better than chance on held-out jobs (macro-F1 about 0.45 vs 0.22 for a majority guess). The workspace omits these classifications.</li>
     <li>Salary and demand figures describe the postings in each dataset. The 2026 ATS snapshot is skewed towards tech companies and the US; the posting dates reflect when it was collected, not a trend.</li>
     <li>Skill extraction misses skills phrased unusually and can over-match short acronyms. Always read the highlighted text.</li>
   </ul>
   <h2>Responsible use</h2>
   <ul>
     <li>Use this to improve your own resume or to understand a posting, not to rank or reject other people. Automated screening tools can encode bias.</li>
-    <li>Age, gender and similar attributes are never used as model inputs. Where a dataset contained age, it was excluded.</li>
+    <li>There are no dedicated age or gender inputs. Free text and embeddings can still carry identity signals. Remove personal details before pasting if you prefer.</li>
     <li>Only add skills you genuinely have. Keyword stuffing tends to backfire in interviews.</li>
   </ul>`;
   $("#sources").innerHTML = `<h2>Data sources</h2>` + SOURCES.map(([t, d, u, l]) => `<a class="src" href="${u}" target="_blank" rel="noopener"><span class="t">${esc(t)}</span><span class="d">${esc(d)}</span><span class="l">${esc(l)}</span></a>`).join("");

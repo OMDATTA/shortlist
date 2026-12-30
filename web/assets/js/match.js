@@ -90,7 +90,11 @@ export function chunkWords(text, size = 128, maxChunks = 8) {
   const w = fold(text || "").split(/\s+/).filter(Boolean);
   if (!w.length) return [""];
   const out = [];
-  for (let i = 0; i < w.length && out.length < maxChunks; i += size) out.push(w.slice(i, i + size).join(" "));
+  const count=Math.min(maxChunks,Math.ceil(w.length/size));
+  for(let i=0;i<count;i++){
+    const start=w.length>size*maxChunks?Math.round(i*(w.length-size)/Math.max(1,count-1)):i*size;
+    out.push(w.slice(start,start+size).join(" "));
+  }
   return out;
 }
 

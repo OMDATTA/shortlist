@@ -196,7 +196,15 @@ def _parse_date(s: str, now_year: float):
 
 def years_experience(text: str, now_year: float = 2026.8) -> float:
     """Estimate total years of experience: max of explicit 'N years experience' and merged date ranges."""
-    t = fold(text)
+    keep, skip = [], False
+    for line in fold(text).split("\n"):
+        if re.match(r"^\s*(?:education|academic|degrees?|coursework|certifications?|projects?|publications?|internships?)\b", line, re.I):
+            skip = True
+        if re.match(r"^\s*(?:(?:professional|relevant|work|industry|employment|freelance|research)\s+)?(?:experience|employment|work history|work experience|career history|summary|employment history)\b", line, re.I):
+            skip = False
+        if not skip and not re.search(r"\b(?:intern(?:ship)?|university|b\.?\s?tech|m\.?\s?tech|bachelor|master'?s|college)\b", line, re.I):
+            keep.append(line)
+    t = "\n".join(keep)
     explicit = [float(m.group(1)) for m in YEARS_EXP_RE.finditer(t) if float(m.group(1)) < 50]
     spans = []
     for m in DATE_RANGE_RE.finditer(t):
@@ -218,14 +226,15 @@ def years_experience(text: str, now_year: float = 2026.8) -> float:
 
 
 def required_years(text: str) -> float:
-    """Minimum years of experience a job description asks for (0 if not stated)."""
-    t = fold(text).lower()
+    """Highest non-preferred years of experience a job description asks for (0 if not stated)."""
+    parts = re.split(r"[,;\n]|(?<=[.!?])\s+", fold(text).lower())
+    t = "\n".join(x for x in parts if not re.search(r"\b(?:founded|established|ago|preferred|optional|nice.to.have|years? old|in business|bonus)\b", x))
     vals = []
     for m in re.finditer(r"(?:at least|minimum(?: of)?|min\.?|over|more than)?\s*(\d{1,2})\s*(?:\+|plus)?\s*(?:-|to)?\s*(?:\d{1,2})?\s*(?:years?|yrs?|year\(s\))", t):
         v = int(m.group(1))
-        if 0 < v < 25:
+        if 0 < v < 50:
             vals.append(v)
-    return float(min(vals)) if vals else 0.0
+    return float(max(vals)) if vals else 0.0
 
 
 def extract_entities(text: str, matcher: SkillMatcher, titles: dict | None = None):

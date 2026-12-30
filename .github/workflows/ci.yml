@@ -32,12 +32,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build report from TypeScript
+        run: npm --prefix ui ci && npm --prefix ui run build && git diff --exit-code web/assets/report.js
+      - name: Evaluate splits and generate document fixtures
+        run: |
+          pip install pandas scikit-learn python-docx reportlab
+          PYTHONPATH=src python tests/evaluation.py
+          python tests/documents.py
+          node tests/evidence.mjs
       - name: All referenced site files are committed
         run: node tests/check_site.mjs
       - name: Python/JavaScript feature parity
         run: node tests/parity.mjs
       - name: Install Playwright
         run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
+      - name: Workspace regression tests
+        run: node tests/workspace.mjs && node tests/offline.mjs
       - name: Browser smoke test
         run: node tests/smoke.mjs
       - name: Browser smoke test (sandboxed iframe-style hosting)

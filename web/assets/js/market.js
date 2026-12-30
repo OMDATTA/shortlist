@@ -13,8 +13,8 @@ function draw(id, cfg) {
 function base(extra = {}) {
   const css = getComputedStyle(document.documentElement);
   Chart.defaults.font.family = css.getPropertyValue("--font-body") || "system-ui";
-  Chart.defaults.color = "#675f70";
-  Chart.defaults.borderColor = "rgba(42,36,51,0.08)";
+  Chart.defaults.color = css.getPropertyValue("--color-text-muted");
+  Chart.defaults.borderColor = css.getPropertyValue("--color-divider");
   return { responsive: true, maintainAspectRatio: false, animation: { duration: 300 }, plugins: { legend: { display: false } }, ...extra };
 }
 const opts = (sel, names, val) => { $(sel).innerHTML = names.map(n => `<option>${n}</option>`).join(""); if (val && names.includes(val)) $(sel).value = val; };
@@ -36,6 +36,21 @@ export async function renderMarket(state, getJSON) {
     await ensureChart();
     if (!state.market) state.market = await getJSON("market.json");
   } catch (e) { done = false; $("#mk-kpis").innerHTML = `<p class="err">Market data could not load: ${String(e.message).replace(/[<>&]/g, "")}. Refresh to try again.</p>`; return; }
+  window.addEventListener("themechange",()=>{base();for(const chart of Object.values(charts))chart.update("none")});
+  const network=(state.core || await getJSON("core.json")).cooc;
+  const list=$("#related");
+  for(const skill of Object.keys(network).sort()){
+    const el=document.createElement("option");el.textContent=skill;list.append(el);
+  }
+  list.value="Python";
+  list.onchange=()=>{
+    const neighbors=$("#neighbors");neighbors.replaceChildren();
+    for(const [skill,lift] of [...(network[list.value]||[])].sort((a,b)=>b[1]-a[1]).slice(0,10)){
+      const button=document.createElement("button");button.className="chip";button.textContent=skill+" · "+lift.toFixed(2)+"×";
+      button.disabled=!network[skill];button.onclick=()=>{list.value=skill;list.onchange();list.focus()};neighbors.append(button);
+    }
+  };
+  list.onchange();
   const m = state.market, S = m.sources;
   const total = S.linkedin_2023.n + S.data_jobs_2023.n + S.tech_2026.n;
   $("#mk-n").textContent = total.toLocaleString();

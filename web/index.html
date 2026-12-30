@@ -10,18 +10,19 @@
   <link rel="preload" href="./vendor/fonts/gambetta-500.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="./vendor/fonts/fonts.css" />
   <link rel="stylesheet" href="./assets/css/style.css" />
+  <link rel="stylesheet" href="./assets/css/desk.css" />
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="inner">
-      <a class="brand" href="#analyze" aria-label="Shortlist home"><span class="dot" aria-hidden="true"></span><span class="name">Shortlist</span></a>
+      <a class="brand" href="#analyze" aria-label="Shortlist home"><svg width="29" height="30" viewBox="0 0 29 30" fill="none" aria-hidden="true"><path stroke="#a6baff" stroke-width="2.5" d="M1 5h22M1 13h13M1 21h8"/><path d="m13 20 5 5L28 12" stroke="#fff" stroke-width="3"/></svg><span class="name">Shortlist</span></a>
       <nav class="nav" aria-label="Primary">
-        <a href="#analyze" data-view="analyze">Analyzer</a>
+        <a href="#analyze" data-view="analyze">Workspace</a>
         <a href="#market" data-view="market"><span class="lg">Market insights</span><span class="sm" aria-hidden="true">Market</span></a>
         <a href="#lab" data-view="lab"><span class="lg">Model lab</span><span class="sm" aria-hidden="true">Models</span></a>
         <a href="#about" data-view="about"><span class="lg">Data &amp; ethics</span><span class="sm" aria-hidden="true">About</span></a>
-      </nav>
+      </nav><button id="theme" aria-pressed="false">Dark mode</button>
     </div>
   </header>
 
@@ -29,36 +30,31 @@
     <!-- ============================== ANALYZER -->
     <section class="view" id="view-analyze" aria-labelledby="h-analyze">
       <div class="wrap">
-        <div class="intro">
-          <div>
-            <p class="eyebrow">Resume analyzer &amp; job matcher</p>
-            <h1 id="h-analyze" class="mt-2">See how a resume <em>reads</em> to a job, and what to learn next.</h1>
-          </div>
-          <div>
-            <p class="lede">Paste a resume and a job description. Shortlist scores the match with models trained on labelled resume–job pairs, finds missing skills, and builds a learning path from demand data across about 1.2 million job postings.</p>
-            <div class="facts" id="facts"></div>
-          </div>
+        <div class="deskhead">
+          <div><p class="eyebrow">Candidate workspace</p>
+            <h1 id="h-analyze">Résumé review</h1>
+            <p>Check each job requirement against the words in your résumé.</p></div>
+          <div class="row-gap"><button class="btn btn-ghost btn-sm" id="sample">Try a sample</button><button id="clear">Clear workspace</button></div>
         </div>
-
         <div class="grid-2">
           <div class="card">
             <div class="card-head">
-              <div><h2>Resume</h2><p class="sub">Paste text or upload a PDF, DOCX or TXT file.</p></div>
+              <div><h2><b>01</b> Résumé</h2></div>
               <div class="row-gap">
                 <label class="btn btn-ghost btn-sm file-btn">Upload file<input id="file" type="file" accept=".pdf,.docx,.txt,.md" aria-label="Upload resume file" /></label>
-                <button class="btn btn-ghost btn-sm" id="sample">Load sample</button>
+
               </div>
             </div>
             <div class="field">
               <label class="sr-only" for="resume">Resume text</label>
-              <textarea id="resume" placeholder="Paste the full resume text here…" spellcheck="false"></textarea>
-              <p class="hint" id="resume-hint">Nothing leaves your browser. Files are read locally.</p>
+              <textarea id="resume" placeholder="Paste your résumé here or upload a PDF, DOCX, TXT or Markdown file." spellcheck="false"></textarea>
+              <p class="hint" id="resume-hint">Local processing only · 10 MB file limit</p>
             </div>
           </div>
 
           <div class="card">
             <div class="card-head">
-              <div><h2>Target</h2><p class="sub">Compare against a specific posting or a role profile.</p></div>
+              <div><h2><b>02</b> Target role</h2></div>
               <div class="seg" role="group" aria-label="Target type">
                 <button id="mode-jd" aria-pressed="true">Job description</button>
                 <button id="mode-role" aria-pressed="false">Role profile</button>
@@ -66,8 +62,8 @@
             </div>
             <div id="jd-pane" class="field">
               <label class="sr-only" for="jd">Job description</label>
-              <textarea id="jd" placeholder="Paste the job description, with the job title on the first line…" spellcheck="false"></textarea>
-              <p class="hint">Put the job title on the first line so title matching works.</p>
+              <textarea id="jd" placeholder="Start with the job title, then paste the responsibilities and requirements." spellcheck="false"></textarea>
+              <p class="hint">Include required and preferred qualifications.</p>
             </div>
             <div id="role-pane" class="stack" hidden>
               <div class="field">
@@ -80,19 +76,23 @@
         </div>
 
         <div class="action-bar">
+          <label>Review for <select id="track"><option>Professional</option><option>Graduate</option></select></label>
+          <label>Years worked <input id="years" type="number" min="0" max="65" step="any" placeholder="Auto" /></label>
           <div class="row-gap">
-            <label class="toggle"><input type="checkbox" id="use-emb" checked /> Semantic model (MiniLM, about 45 MB with its runtime, downloaded once)</label>
-            <span class="status" id="emb-status" data-state="idle"><span class="pip" aria-hidden="true"></span><span class="txt">Loads on first analysis</span></span>
+            <label class="toggle"><input type="checkbox" id="use-emb" checked /> Semantic matching · 45 MB</label>
+            <span class="status" id="emb-status" data-state="idle"><span class="pip" aria-hidden="true"></span><span class="txt">MiniLM loads on first use</span></span>
           </div>
-          <button class="btn btn-primary" id="go">Analyze match</button>
+          <button class="btn btn-ghost" id="cancel" hidden>Cancel</button><button class="btn btn-primary" id="go">Analyze match</button>
         </div>
 
-        <div id="results" aria-live="polite">
-          <div class="empty">
-            <h2>Results appear here</h2>
-            <p>You get a compatibility score with its breakdown, matched and missing skills, a ranked learning path, your best-fitting roles, a resume category, highlighted entities and a checklist benchmarked on thousands of real resumes. Use “Load sample” to try it.</p>
-          </div>
-        </div>
+        <div id="results" aria-live="polite"></div>
+        <div class="facts" id="facts"></div>
+        <details class="offline"><summary>Offline access</summary>
+          <p>Save a local copy of the site and models (about 55 MB). This stores application files only. Refresh online to get updates.</p>
+          <button class="btn btn-ghost" id="cache">Save for offline use</button>
+          <button class="btn btn-ghost" id="uncache">Remove offline copy</button>
+          <span id="saved" role="status"></span>
+        </details>
       </div>
     </section>
 
@@ -102,9 +102,15 @@
         <div class="page-head">
           <p class="eyebrow">Skill demand &amp; salaries</p>
           <h1 id="h-market" class="mt-2">What the job market asks for</h1>
-          <p>Skill shares, salaries and trends from <span id="mk-n"></span> postings: LinkedIn (2023), a 2023 data-jobs corpus and a 2026 ATS snapshot of tech-company postings.</p>
+          <p>Skill shares, salaries and trends from <span id="mk-n"></span> postings: LinkedIn (2023), a 2023 data-jobs corpus and a 2026 ATS snapshot of tech-company postings. Sample composition varies by year. Salary differences are associations, not expected raises.</p>
         </div>
         <div class="kpis" id="mk-kpis"></div>
+        <div class="card mt-6">
+          <div class="card-head"><div><h2>Skills that appear together</h2>
+          <p class="sub">Select a skill to explore related terms. A lift of 2 means they appear together twice as often as independence would predict.</p></div>
+          <div class="field"><select aria-label="Explore related skills" id="related"></select></div></div>
+          <div class="chips" id="neighbors" aria-live="polite"></div>
+        </div>
 
         <div class="card mt-6">
           <div class="card-head">
@@ -165,7 +171,8 @@
         <div class="page-head">
           <p class="eyebrow">Evaluation</p>
           <h1 id="h-lab" class="mt-2">Model lab</h1>
-          <p>How every model in the analyzer was trained and how well it holds up on held-out data. All splits keep a resume or job on one side only.</p>
+          <p><strong>Historical benchmarks.</strong> The original match evaluation included held-out text when fitting the vocabulary. The revised fold-local pipeline and evidence rules await independent evaluation. Use these values as a record of the original experiments.</p>
+          <p>Each experiment lists its split strategy and baseline. Candidate ranking within a job and job ranking for a candidate answer different questions.</p>
         </div>
         <div id="lab"></div>
       </div>
@@ -188,8 +195,8 @@
 
   <footer class="site-footer">
     <div class="wrap">
-      <span>Shortlist. An open-source portfolio project by Kunal Datta. MIT licence.</span>
-      <span>A decision aid, not a hiring decision. All analysis runs locally in your browser.</span>
+      <span>Shortlist. By Kunal Datta · MIT licence.</span>
+      <span>Documents stay in this browser. Refresh to discard your session.</span>
     </div>
   </footer>
 

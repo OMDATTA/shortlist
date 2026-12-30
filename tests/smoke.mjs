@@ -1,5 +1,5 @@
 // End-to-end smoke test: loads every view, runs the sample analysis (with and without the
-// semantic model), reads PDF/DOCX uploads and fails on any console error or failed request.
+// semantic model), fails on any console error or failed request.
 // Usage: npm i --no-save playwright && npx playwright install chromium && node tests/smoke.mjs
 import { chromium } from "playwright";
 import { serve } from "./serve.mjs";
@@ -8,7 +8,7 @@ const SANDBOX = process.env.SANDBOX === "1";
 const server = await serve(0, { sandbox: SANDBOX });
 console.log(SANDBOX ? "Mode: sandboxed document" : "Mode: normal document");
 const BASE = `http://127.0.0.1:${server.address().port}/`;
-const browser = await chromium.launch();
+const browser = await chromium.launch({executablePath:process.env.CHROMIUM});
 const problems = [];
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 let step = "load";

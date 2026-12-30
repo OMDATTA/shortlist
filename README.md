@@ -1,21 +1,39 @@
-# Shortlist — AI Resume Analyzer & Job Matcher
+# Shortlist
 
-Paste or upload a resume and a job description. Shortlist scores how well they match, explains the score, finds the skills you are missing, and builds a learning path for those skills. It also shows market data on skill demand, salaries and hiring trends.
+A browser-based résumé and job description reviewer. Select a requirement to see which sentence supports it, compare two drafts against the same posting, or check which of several jobs your résumé covers best.
 
-**All processing happens in your browser.** The trained models are exported as JSON and run client-side in plain JavaScript, so no resume text is ever sent to a server. The site is fully static and ready for Vercel.
+![Shortlist workspace with a fictional analyst résumé and a data scientist posting](docs/workspace.jpg)
 
-- **Light, calm interface:** white, cream and soft neutral tones with purple accents.
-- **Static site:** no backend or build step. Vercel serves the `web/` folder as is.
-- **Reproducible:** one script rebuilds every dataset, model, figure and site file from the raw sources.
+## Try it locally
 
----
+```bash
+node tests/serve.mjs 8000
+```
+
+Open [localhost:8000](http://localhost:8000), choose **Try a sample**, then **Analyze match**. The fictional applicant built SQL pipelines and Tableau dashboards. Look at the Python and machine learning rows to see the difference between demonstrated work and a gap. Turn off semantic matching to skip the initial model download.
+
+## Reading the report
+
+The headline **evidence index** comes from visible English-language rules. Required, listed and preferred skills receive weights of 2, 1 and 0.5. Demonstrated, mentioned and beginner evidence earns full, half and quarter credit respectively. Negated, planned, learning and missing skills earn zero. The index is the percentage of available weighted credit. It measures writing, not ability. A skills list alone cannot earn full credit.
+
+The secondary **model similarity** estimates a historical label. It appears only after three positive matches including a demonstrated skill. This display threshold is a heuristic. The sensitivity panel sets one feature to zero at a time and reruns the actual trees. Effects interact, so adding them together will not recover the score.
+
+![Evidence review showing the underlying résumé lines](docs/evidence.jpg)
+
+- **Compare** checks a second draft or ranks up to ten postings by evidence index. Separate pasted jobs with a line containing `---`.
+- **Résumé review** distinguishes graduate and professional checklists. Correct the years estimate before analysis. Education and internships are excluded where the parser identifies them.
+- **Roadmap and interview** turn gaps into exercises, 30/60/90-day milestones and practice questions. Progress belongs to the current report.
+- **Export** provides JSON, CSV and a printable summary. Source excerpts are omitted by default. Inspect exports before sharing.
+- **Privacy** keeps the documents in the tab. Clear workspace removes the active analysis. Optional offline storage caches public application assets only. Downloads, browser caches and previously saved files are separate. Follow external learning links only if you want to visit those providers.
+
+A regression case drove this design. Adding “I have never used Python, SQL, Tableau or Excel” previously counted as four positive matches. The test now requires four negated mentions and zero matches. Mixed clauses, copied text, unusual layouts, scanned PDFs and unfamiliar acronyms can still confuse the parser. Inspect the evidence before acting on it.
 
 ## Features
 
 | Area | What it does |
 |---|---|
 | **Match scoring (ML)** | A gradient-boosted regressor scores each resume–job pair from 0 to 100, using 11 interpretable features. It was trained on 9,544 labelled pairs and is exported to JSON so the browser can run the trees directly. |
-| **Fit classification (ML)** | A 3-class model (No fit / Potential fit / Good fit) trained on 6,241 labelled resume–JD pairs. |
+| **Research only · fit classification** | A 3-class model (No fit / Potential fit / Good fit) trained on 6,241 labelled resume–JD pairs. |
 | **Category classification (NLP)** | TF-IDF plus logistic regression across 43 resume categories. |
 | **Semantic similarity (NLP)** | all-MiniLM-L6-v2 sentence embeddings, run in the browser with Transformers.js and quantised to 8-bit. This step is optional; without it the app falls back to TF-IDF only. |
 | **TF-IDF similarity (NLP)** | Cosine similarity between the resume and the JD, computed with a vocabulary and IDF learned from the training corpus. |
@@ -23,14 +41,16 @@ Paste or upload a resume and a job description. Shortlist scores how well they m
 | **Skill gap and learning paths** | Missing skills are ranked by JD emphasis, market demand and salary premium. Each comes with an ordered learning path that respects prerequisites, gives hour estimates and links to free official resources (165 links, all checked). |
 | **Role matching** | Ranks your resume against 30 role profiles built from market data, using 60% skill coverage and 40% semantic similarity. |
 | **Market insights (Data science)** | Top skills by role, salary bands by role and seniority, 2023 monthly skill trends, salary premiums for each skill, and 2023 vs 2026 changes in skill share. |
-| **Model lab** | Every evaluation number in this README, reproduced in the UI next to its baseline. |
-| **Uploads** | Reads PDF (pdf.js), DOCX (mammoth) and TXT files locally in the browser. |
+| **Model lab** | Historical performance, baselines and dataset limitations. |
+| **Uploads** | Reads PDF (pdf.js), DOCX (mammoth), Markdown and TXT files locally in the browser. |
 
 ---
 
-## Results
+## Historical results
 
-All numbers come from `reports/*.json` and are produced by the pipeline. Splits are grouped so that the same resume, or the same JD, never appears in both train and test.
+These are the original experiments in `reports/*.json`. Their TF-IDF vocabulary included held-out text. Treat the figures as historical baselines. They do not validate the current extraction rules or evidence index.
+
+The revised pipeline fits TF-IDF within each fold, including the classifier split, and uses fold-local standardisation. It evaluates unseen résumés, unseen postings and both unseen. Candidate-side metrics include NDCG@5 with a résumé bootstrap interval, Recall@5 and MRR using the top quartile within a résumé as relevant. NDCG@10 below ranks applicants within a posting. The classification experiment also reports multiclass Brier score and calibration error. New real-data results are pending a rebuild.
 
 ### Resume–job match score (regression)
 
@@ -44,7 +64,7 @@ The model was trained on 9,544 pairs (344 resumes × 28 jobs) from the Kaggle re
 | Embedding cosine only | 0.341 | 0.862 |
 | TF-IDF cosine only | 0.254 | 0.743 |
 
-When tested on jobs the model has never seen, HGB reaches NDCG@10 0.919 and Spearman 0.418.
+The original job-grouped evaluation reported NDCG@10 0.919 and Spearman 0.418.
 
 ![Match regression](reports/figures/match_regression.png)
 
@@ -117,18 +137,19 @@ data/raw ──► scripts/00–08 (Python: pandas, scikit-learn, sentence-trans
               ▼
         web/assets/data/*.json  (trees, coefficients, vocab, role profiles, market stats)
               ▼
-        web/  (static HTML/CSS/JS) ──► browser: nlp.js · match.js · app.js · market.js · lab.js
+        web/  (HTML, CSS, JS and a compiled React report) ──► browser: nlp.js · match.js · app.js · market.js · lab.js
 ```
 
 - **Parity:** `src/rm/*.py` and `web/assets/js/{nlp,match}.js` implement the same feature logic. `tests/parity.mjs` checks the JS output against Python fixtures (758/758 checks pass).
 - **Browser models:**
   - HGB trees run as JSON in plain JavaScript.
   - MiniLM runs through [Transformers.js](https://huggingface.co/docs/transformers.js). The model weights (`web/models/`, 23 MB) and the ONNX runtime (`web/vendor/ort/`) are served from the same site, and they are fetched only when you turn on semantic mode.
-  - **No third-party requests:** Chart.js, pdf.js, mammoth, Transformers.js and the fonts are all self-hosted in `web/vendor/`. The site works on any static host, and offline once loaded.
+  - **No third-party requests:** Chart.js, pdf.js, mammoth, Transformers.js and the fonts are all self-hosted in `web/vendor/`. The site works on any static host, with optional offline caching on localhost or HTTPS.
 
 ### Repository layout
 
 ```
+ui/             React and TypeScript report source, built with esbuild
 web/            static site (Vercel output directory)
   assets/       app code, styles, exported models and market data (JSON)
   vendor/       self-hosted libraries and fonts
@@ -169,11 +190,24 @@ node tests/serve.mjs 8000        # or: cd web && python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
+### Develop the report
+
+The compiled report is committed so deployment stays static. After editing `ui/report.tsx`, rebuild it and commit the generated bundle with the source. CI verifies the two agree.
+
+```bash
+npm --prefix ui ci
+npm --prefix ui run build
+```
+
 ### Run the checks
 
 ```bash
 node tests/check_site.mjs        # every file the site references exists
 node tests/parity.mjs            # JavaScript features match Python (758 checks)
+node tests/evidence.mjs
+pip install pandas scikit-learn python-docx reportlab
+PYTHONPATH=src python tests/evaluation.py
+python tests/documents.py
 npm i --no-save playwright && npx playwright install chromium
 node tests/smoke.mjs             # loads every view, runs the analysis, fails on any console error
 pip install ruff && ruff check scripts src
@@ -193,6 +227,16 @@ bash run_pipeline.sh   # 00_download → 11_figures, then the Node parity test
 ```
 
 ---
+
+## Optional retrieval experiments
+
+Run after preparing the research data. These commands write `reports/retrieval.json` separately and do not change the deployed models. BM25 uses the job catalogue, LambdaRank uses résumé-disjoint folds, and the optional pretrained encoders use their default truncation limits. The last command downloads model checkpoints and can be slow on CPU.
+
+```bash
+pip install rank-bm25 lightgbm
+python scripts/12_retrieval.py --ranker
+python scripts/12_retrieval.py --ranker --dense BAAI/bge-small-en-v1.5 --cross cross-encoder/ms-marco-MiniLM-L-6-v2
+```
 
 ## Data sources
 
@@ -225,7 +269,7 @@ Raw data is not committed to the repo. Run `scripts/00_download.py` to fetch the
 - **Taxonomy coverage:** skill extraction depends on the taxonomy. Niche or brand-new tools may be missed, and broad words can occasionally be over-matched.
 - **Market data:** it is skewed toward US tech and data roles. Salaries are in USD and the figures are descriptive. Premiums show correlation, not causation.
 - **Synthetic data:** the screening datasets are synthetic. Their findings are shown for exploration only.
-- **Bias:** demographic fields (age, gender, names) are never used as model inputs.
+- **Bias:** there are no dedicated demographic fields. Free text can contain identifying signals. A name substitution regression test does not establish fairness.
 
 See [MODEL_CARD.md](MODEL_CARD.md) for details.
 

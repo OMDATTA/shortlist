@@ -157,8 +157,17 @@ function parseDate(s, nowYear) {
 export const nowYearDefault = () => { const d = new Date(); return Math.round((d.getFullYear() + d.getMonth() / 12) * 10) / 10; };
 const round1 = x => Number(x.toFixed(1)); // matches Python round() on the exact binary value (ties aside)
 
+function employment(text) {
+  let skip = false;
+  return fold(text).split("\n").filter(line => {
+    if (/^\s*(?:education|academic|degrees?|coursework|certifications?|projects?|publications?|internships?)\b/i.test(line)) skip = true;
+    if (/^\s*(?:(?:professional|relevant|work|industry|employment|freelance|research)\s+)?(?:experience|employment|work history|work experience|career history|summary|employment history)\b/i.test(line)) skip = false;
+    return !skip && !/\b(?:intern(?:ship)?|university|b\.?\s?tech|m\.?\s?tech|bachelor|master'?s|college)\b/i.test(line);
+  }).join("\n");
+}
+
 export function yearsExperience(text, nowYear = nowYearDefault()) {
-  const t = fold(text);
+  const t = employment(text);
   const explicit = [];
   for (const m of t.matchAll(new RegExp(YEARS_EXP_SRC, "gi"))) { const v = parseFloat(m[1]); if (v < 50) explicit.push(v); }
   const spans = [];
@@ -180,8 +189,11 @@ export function requiredYears(text) {
   const t = fold(text).toLowerCase();
   const vals = [];
   const rx = /(?:at least|minimum(?: of)?|min\.?|over|more than)?\s*(\d{1,2})\s*(?:\+|plus)?\s*(?:-|to)?\s*(?:\d{1,2})?\s*(?:years?|yrs?|year\(s\))/g;
-  for (const m of t.matchAll(rx)) { const v = parseInt(m[1], 10); if (v > 0 && v < 25) vals.push(v); }
-  return vals.length ? Math.min(...vals) : 0;
+  for (const part of t.split(/[,;\n]|(?<=[.!?])\s+/)) {
+    if (/\b(?:founded|established|ago|preferred|optional|nice.to.have|years? old|in business|bonus)\b/.test(part)) continue;
+    for (const m of part.matchAll(rx)) { const v = parseInt(m[1], 10); if (v > 0 && v < 50) vals.push(v); }
+  }
+  return vals.length ? Math.max(...vals) : 0;
 }
 
 export function extractEntities(text, matcher, titles) {
